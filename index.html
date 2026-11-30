@@ -335,7 +335,7 @@
   <!-- MODAL 4: MASTER PRODUK DATABASE (AABBC + NON-AABBC)                   -->
   <!-- ======================================================================= -->
   <div id="master-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="master-modal-title">
-    <div class="bg-white w-full max-w-4xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
+    <div class="bg-white w-full max-w-5xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
       <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between gap-3">
         <div>
           <h3 id="master-modal-title" class="text-base font-bold">Master Data</h3>
@@ -360,29 +360,29 @@
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-6 gap-3">
-            <div>
-              <label for="mp-code-aa" class="block text-xs font-bold text-slate-700 mb-1">Kode Produk AA (Opsional, 2 Karakter)</label>
-              <input type="text" id="mp-code-aa" maxlength="2" placeholder="Misal: 61 / AB" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl uppercase focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-600" />
+            <div class="sm:col-span-2 min-w-0">
+              <label for="mp-code-aa" class="block text-xs font-bold text-slate-700 mb-1 truncate" title="Kode Produk AA (opsional, 2 karakter)">Kode AA <span class="font-medium text-slate-400">(2 karakter)</span></label>
+              <input type="text" id="mp-code-aa" maxlength="2" placeholder="Mis. 61 / AB" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl uppercase placeholder:normal-case focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-600" />
             </div>
-            <div>
-              <label for="mp-other-code" class="block text-xs font-bold text-slate-700 mb-1">Kode Lain (Opsional)</label>
-              <input type="text" id="mp-other-code" placeholder="Kode bukan 2 karakter" title="Hanya sebagai referensi; tidak dipakai untuk deteksi No. Bets" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl uppercase focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-600" />
+            <div class="sm:col-span-2 min-w-0">
+              <label for="mp-other-code" class="block text-xs font-bold text-slate-700 mb-1 truncate">Kode Lain <span class="font-medium text-slate-400">(opsional)</span></label>
+              <input type="text" id="mp-other-code" placeholder="Selain 2 karakter" title="Hanya sebagai referensi; tidak dipakai untuk deteksi No. Bets" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl uppercase placeholder:normal-case focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-600" />
             </div>
-            <div>
+            <div class="sm:col-span-2 min-w-0">
               <label for="mp-line" class="block text-xs font-bold text-slate-700 mb-1">Line</label>
               <select id="mp-line" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-600">
-                <option value="">— Belum diatur</option>
+                <option value="">Belum diatur</option>
                 <option value="1">Line 1</option>
                 <option value="2">Line 2</option>
               </select>
             </div>
-            <div class="sm:col-span-3">
+            <div class="sm:col-span-3 min-w-0">
               <label for="mp-name" class="block text-xs font-bold text-slate-700 mb-1">Nama Produk <span class="text-red-600">*</span></label>
               <input type="text" id="mp-name" required placeholder="Contoh: Paracetamol 500mg Kaplet" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-600" />
             </div>
-            <div class="sm:col-span-3">
+            <div class="sm:col-span-3 min-w-0">
               <label for="mp-owner" class="block text-xs font-bold text-slate-700 mb-1">Pemilik Produk</label>
-              <input type="text" id="mp-owner" list="mp-owner-list" placeholder="Contoh: PT.LAPI / PT.SIMEX" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl uppercase focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-600" />
+              <input type="text" id="mp-owner" list="mp-owner-list" placeholder="Contoh: PT.LAPI / PT.SIMEX" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl uppercase placeholder:normal-case focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-600" />
               <datalist id="mp-owner-list"><option value="PT.LAPI"><option value="PT.SIMEX"><option value="PT.PYRIDAM"><option value="PT.LANDSON"></datalist>
             </div>
           </div>
@@ -424,15 +424,15 @@
             <input type="search" id="mp-search" oninput="renderMasterProductTable()" placeholder="Cari kode atau nama produk…" class="text-xs px-3 py-1.5 w-56 max-w-full bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/25" />
           </div>
           <div class="overflow-auto table-scroll max-h-[55vh]">
-            <table class="w-full text-left border-collapse">
+            <table class="w-full min-w-[760px] text-left border-collapse">
               <thead class="sticky top-0 z-10 bg-slate-50">
-                <tr class="bg-slate-50 text-slate-500 text-[11px] font-bold uppercase tracking-wider border-b border-slate-200">
-                  <th class="py-2.5 px-4">Kode AA</th>
-                  <th class="py-2.5 px-4">Nama Produk</th>
-                  <th class="py-2.5 px-4">Line</th>
-                  <th class="py-2.5 px-4">Pemilik</th>
-                  <th class="py-2.5 px-4">Default Dokumen Wajib</th>
-                  <th class="py-2.5 px-4 text-right">Aksi</th>
+                <tr class="bg-slate-50 text-slate-500 text-[10px] font-bold uppercase tracking-wider border-b border-slate-200 whitespace-nowrap">
+                  <th class="py-2.5 px-3 w-20">Kode</th>
+                  <th class="py-2.5 px-3">Nama Produk</th>
+                  <th class="py-2.5 px-3 w-20">Line</th>
+                  <th class="py-2.5 px-3 w-28">Pemilik</th>
+                  <th class="py-2.5 px-3 w-44">Dokumen Wajib</th>
+                  <th class="py-2.5 px-3 w-32 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody id="mp-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
@@ -1332,7 +1332,6 @@
               <td class="py-2.5 px-4 font-bold text-slate-900">${escapeHtml(p.name)}</td>
               <td class="py-2.5 px-4"><div class="flex flex-wrap gap-1">${roles || "—"}</div></td>
               <td class="py-2.5 px-4">${p.line ? `<span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">Line ${escapeHtml(String(p.line))}</span>` : ((p.roles || []).includes("first") ? `<span class="text-amber-700 font-semibold">belum diatur</span>` : `<span class="text-slate-400">—</span>`)}</td>
-              <td class="py-2.5 px-4 whitespace-nowrap">${p.owner ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-bold">${escapeHtml(p.owner)}</span>` : `<span class="text-slate-400">—</span>`}</td>
               <td class="py-2.5 px-4">${status}</td>
               <td class="py-2.5 px-4 text-right whitespace-nowrap">${actions}</td>
             </tr>`;
@@ -4110,24 +4109,32 @@
                 : `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 font-semibold">Non-AA</span>`);
 
           const docsBadges = (Array.isArray(p.defaultDocs) ? p.defaultDocs : ["PP", "KP", "KS", "QC", "MC"])
-            .map(c => `<span class="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">${escapeHtml(c)}</span>`)
+            .map(c => `<span class="px-1 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-bold">${escapeHtml(c)}</span>`)
             .join(" ");
 
+          const lineCell = p.line
+            ? `<span class="inline-block whitespace-nowrap px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">Line ${escapeHtml(String(p.line))}</span>`
+            : `<span class="text-slate-400">—</span>`;
+          const ownerCell = p.owner
+            ? `<span class="inline-block whitespace-nowrap px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-bold">${escapeHtml(p.owner)}</span>`
+            : `<span class="text-slate-400">—</span>`;
+
           return `
-            <tr class="hover:bg-slate-50">
-              <td class="py-2.5 px-4 whitespace-nowrap">${aaBadge}</td>
-              <td class="py-2.5 px-4 font-bold text-slate-900">${escapeHtml(p.name)}</td>
-              <td class="py-2.5 px-4">${p.line ? `<span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">Line ${escapeHtml(String(p.line))}</span>` : `<span class="text-slate-400">—</span>`}</td>
-              <td class="py-2.5 px-4"><div class="flex flex-wrap gap-1">${docsBadges}</div></td>
-              <td class="py-2.5 px-4 text-right whitespace-nowrap">
-                <button type="button" onclick="editMasterProduct('${escapeHtml(p.id)}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 mr-1 transition">Edit</button>
-                <button type="button" onclick="deleteMasterProduct('${escapeHtml(p.id)}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-red-50 text-red-700 hover:bg-red-100 transition">Hapus</button>
+            <tr class="hover:bg-slate-50 align-middle">
+              <td class="py-2 px-3 whitespace-nowrap">${aaBadge}</td>
+              <td class="py-2 px-3 font-semibold text-slate-900 text-[12px] leading-snug">${escapeHtml(p.name)}</td>
+              <td class="py-2 px-3 whitespace-nowrap">${lineCell}</td>
+              <td class="py-2 px-3 whitespace-nowrap">${ownerCell}</td>
+              <td class="py-2 px-3"><div class="flex flex-nowrap gap-1">${docsBadges}</div></td>
+              <td class="py-2 px-3 text-right whitespace-nowrap">
+                <button type="button" onclick="editMasterProduct('${escapeHtml(p.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 mr-1 transition">Edit</button>
+                <button type="button" onclick="deleteMasterProduct('${escapeHtml(p.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-red-50 text-red-700 hover:bg-red-100 transition">Hapus</button>
               </td>
             </tr>
           `;
         }).join("");
         const moreRow = filtered.length > shown.length
-          ? `<tr><td colspan="5" class="py-3 px-4 text-center text-[11px] text-slate-500 bg-slate-50">Menampilkan ${shown.length} dari ${filtered.length} produk — gunakan kotak pencarian untuk mempersempit.</td></tr>`
+          ? `<tr><td colspan="6" class="py-3 px-4 text-center text-[11px] text-slate-500 bg-slate-50">Menampilkan ${shown.length} dari ${filtered.length} produk — gunakan kotak pencarian untuk mempersempit.</td></tr>`
           : "";
         tbody.innerHTML = rowsHtml + moreRow;
       }
