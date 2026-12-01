@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="id" class="auth-pending">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <meta name="description" content="Analisa cycle time perilisan batch: Point 1, Point 2, Point 3 dan total." />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Cycle Time" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta property="og:title" content="Cycle Time Perilisan" />
+  <meta property="og:image" content="icons/og-image.png" />
+  <!-- Sembunyikan halaman sampai status login terverifikasi (mencegah konten sempat terlihat) -->
+  <style>
+    #auth-splash { display: none; position: fixed; inset: 0; z-index: 9999; background: #f1f5f9; align-items: center; justify-content: center; padding: 24px; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    html.auth-pending #auth-splash { display: flex; }
+    html.auth-pending body > *:not(#auth-splash):not(script) { display: none !important; }
+    #auth-splash .box { max-width: 380px; width: 100%; text-align: center; color: #0f172a; }
+    #auth-splash img { width: 64px; height: 64px; border-radius: 16px; }
+    #auth-splash .spin { width: 28px; height: 28px; margin: 18px auto 10px; border: 3px solid #cbd5e1; border-top-color: #2563eb; border-radius: 50%; animation: ctspin .8s linear infinite; }
+    #auth-splash p { margin: 4px 0; font-size: 14px; color: #64748b; line-height: 1.5; }
+    #auth-splash #splash-err { display: none; margin-top: 14px; padding: 12px; border-radius: 12px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 13px; text-align: left; word-break: break-word; }
+    #auth-splash .btns { display: none; margin-top: 14px; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    #auth-splash button, #auth-splash a { font: 600 13px Inter, sans-serif; padding: 9px 14px; border-radius: 12px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; cursor: pointer; text-decoration: none; }
+    #auth-splash button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+    @keyframes ctspin { to { transform: rotate(360deg); } }
+  </style>
+  <title>Analisa — Cycle Time Perilisan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    /* Custom scrollbar for smooth horizontal matrix scrolling */
+    .table-scroll::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 antialiased selection:bg-blue-100 selection:text-blue-900">
+
+  <!-- Layar pemuatan (tampil sampai status login terverifikasi; tidak pernah putih kosong) -->
+  <div id="auth-splash" role="status" aria-live="polite">
+    <div class="box">
+      <img src="icons/icon-192x192.png" alt="" />
+      <div class="spin" id="splash-spin"></div>
+      <p id="splash-msg">Memuat dan memeriksa login…</p>
+      <div id="splash-err"></div>
+      <div class="btns" id="splash-btns">
+        <button type="button" class="primary" onclick="location.reload()">Muat Ulang</button>
+        <a href="login.html">Ke Halaman Login</a>
+        <button type="button" onclick="__resetAppCache()">Reset Cache &amp; Muat Ulang</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    // Klasik (bukan module) agar tetap jalan walau Firebase gagal dimuat
+    window.__authFail = function (msg) {
+      if (!document.documentElement.classList.contains("auth-pending")) return;
+      var e = document.getElementById("splash-err"), b = document.getElementById("splash-btns");
+      document.getElementById("splash-spin").style.display = "none";
+      document.getElementById("splash-msg").textContent = "Aplikasi belum bisa dibuka.";
+      e.textContent = msg; e.style.display = "block"; b.style.display = "flex";
+    };
+    window.closeMoreMenu = function () { var d = document.getElementById("more-menu"); if (d) d.open = false; };
+    document.addEventListener("click", function (e) {
+      var d = document.getElementById("more-menu");
+      if (d && d.open && !d.contains(e.target)) d.open = false;
+    });
+    window.__resetAppCache = function () {
+      var jobs = [];
+      if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+      if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+      Promise.all(jobs).catch(function () {}).then(function () { location.reload(); });
+    };
+    window.addEventListener("error", function (ev) {
+      window.__authFail("Terjadi galat skrip: " + (ev && ev.message ? ev.message : "tidak diketahui"));
+    });
+    window.__splashWatchdog = setTimeout(function () {
+      window.__authFail("Waktu habis saat memuat Firebase / memeriksa login. Periksa koneksi internet atau coba Reset Cache.");
+    }, 10000);
+  </script>
+
+  <!-- Toast Notification Stack -->
+  <div id="toast-stack" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none" aria-live="polite"></div>
+
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 3v18h18" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 14l4-4 3 3 5-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-extrabold tracking-tight text-slate-900">Analisa Cycle Time</h1>
+          <p class="text-xs text-slate-500">Rata-rata Point 1, 2, 3 &amp; total dari seluruh batch tercatat • Satuan Hari Kalender</p>
+        </div>
+      </div>
+        <div class="inline-flex items-center gap-2">
+          <span id="sync-status" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500" title="Status sinkronisasi"><span id="sync-dot" class="w-2 h-2 rounded-full bg-slate-300"></span><span id="sync-text" class="hidden sm:inline">Menyambung…</span></span>
+          <span id="user-email" class="hidden sm:inline text-xs font-medium text-slate-500 max-w-[160px] truncate" title=""></span>
+          <button type="button" id="logout-btn" class="px-3 py-2 rounded-xl text-xs font-semibold bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 transition">Keluar</button>
+        </div>
+    </div>
+    <nav class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-1 -mb-px" aria-label="Navigasi halaman">
+      <a href="index.html" class="px-3.5 py-2 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300 transition">Input Dokumen</a>
+      <a href="analisa.html" aria-current="page" class="px-3.5 py-2 text-xs font-bold border-b-2 border-blue-600 text-blue-700 transition">Analisa</a>
+      <a href="kpi.html" class="px-3.5 py-2 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300 transition">KPI Pelaksana</a>
+    </nav>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
+
+    <!-- 3. KPI SUMMARY CARDS (POINT 1, POINT 2, POINT 3, TOTAL CT) -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[11px] font-bold uppercase">Point 1 • 1st Check</span>
+          <span class="text-xs font-medium text-slate-500">Pelaksana</span>
+        </div>
+        <div id="kpi-p1" class="text-2xl font-extrabold text-slate-900">0.0 hari</div>
+        <p class="text-xs text-slate-500 mt-1">tgl_first_check − tgl_terima</p>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="px-2.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[11px] font-bold uppercase">Point 2 • 2nd Check</span>
+          <span class="text-xs font-medium text-slate-500">SPV / Officer</span>
+        </div>
+        <div id="kpi-p2" class="text-2xl font-extrabold text-slate-900">0.0 hari</div>
+        <p class="text-xs text-slate-500 mt-1">tgl_second_check − tgl_first_check</p>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="px-2.5 py-0.5 rounded-md bg-purple-50 text-purple-700 text-[11px] font-bold uppercase">Point 3 • Save DPJ</span>
+          <span class="text-xs font-medium text-slate-500">SPV / Officer (1x)</span>
+        </div>
+        <div id="kpi-p3" class="text-2xl font-extrabold text-slate-900">0.0 hari</div>
+        <p class="text-xs text-slate-500 mt-1">tgl_save_dpj − max(2nd check wajib)</p>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-bold uppercase">Total Cycle Time</span>
+          <span id="kpi-ready-count" class="text-xs font-bold text-purple-700">0 Ready DPJ</span>
+        </div>
+        <div id="kpi-total" class="text-2xl font-extrabold text-slate-900">0.0 hari</div>
+        <p class="text-xs text-slate-500 mt-1">tgl_save_dpj − min(tgl_terima wajib)</p>
+      </div>
+    </section>
+
+    <!-- 4. INLINE SVG STACKED BAR CHART & STATUS BREAKDOWN -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Rata-Rata Durasi Point 1, Point 2 & Point 3 per Dokumen & PPI</h3>
+            <p class="text-xs text-slate-500">Perbandingan bertumpuk (stacked) untuk PP, KP, KS, rata-rata PPI, QC, dan MC (dalam hari)</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-xs font-semibold">
+            <span class="inline-flex items-center gap-1.5 text-blue-700">
+              <span class="w-2.5 h-2.5 rounded-xs bg-blue-500"></span>Point 1 (1st)
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-indigo-700">
+              <span class="w-2.5 h-2.5 rounded-xs bg-indigo-500"></span>Point 2 (2nd)
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-purple-700">
+              <span class="w-2.5 h-2.5 rounded-xs bg-purple-500"></span>Point 3 (DPJ)
+            </span>
+          </div>
+        </div>
+        <div id="svg-chart-wrap" class="w-full"></div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Distribusi Status Batch</h3>
+          <p class="text-xs text-slate-500 mb-4">Proporsi seluruh batch perilisan yang tercatat</p>
+          <div id="status-breakdown-wrap" class="flex flex-col gap-3.5"></div>
+        </div>
+        <div class="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-500">
+          Halaman ini hanya untuk analisa. Untuk mencatat atau memperbarui dokumen, buka <a href="index.html" class="font-semibold text-blue-700 hover:underline">Input Dokumen</a>.
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="app.js?v=1.4.0"></script>
+  <script type="module" src="sync.js?v=1.4.0"></script>
+</body>
+</html>

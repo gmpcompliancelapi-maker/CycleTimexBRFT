@@ -17,6 +17,8 @@ const SHELL_ASSETS = [
   "./login.html",
   "./kpi.html",
   "./analisa.html",
+  "./app.js?v=1.4.0",
+  "./sync.js?v=1.4.0",
   "./offline.html",
   "./manifest.json",
   "./favicon.ico",
