@@ -56,6 +56,9 @@
       background: #94a3b8;
     }
   </style>
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js" crossorigin />
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js" crossorigin />
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js" crossorigin />
 </head>
 <body class="bg-slate-100 text-slate-900 antialiased selection:bg-blue-100 selection:text-blue-900">
 
@@ -4647,6 +4650,9 @@
     // Import the functions you need from the SDKs you need
     // (dimuat dengan import() agar kegagalan jaringan/CDN bisa ditangkap dan tidak membuat layar putih)
     const FB = "https://www.gstatic.com/firebasejs/13.4.0/";
+    // Firestore dimuat paralel dengan app/auth (tidak menunggu login selesai) agar lebih cepat tersambung
+    const firestorePromise = import(FB + "firebase-firestore.js");
+    firestorePromise.catch(() => {});
     let initializeApp, getAnalytics, getAuth, onAuthStateChanged, signOut;
     try {
       ({ initializeApp } = await import(FB + "firebase-app.js"));
@@ -4715,6 +4721,7 @@
       synced:     ["bg-emerald-500", "Tersinkron"],
       saving:     ["bg-blue-500", "Menyimpan…"],
       offline:    ["bg-slate-400", "Offline — tersimpan lokal"],
+      slow:       ["bg-orange-500", "Belum terhubung — klik untuk coba lagi"],
       error:      ["bg-red-500", "Gagal sinkron"],
       local:      ["bg-slate-400", "Mode lokal"]
     };
@@ -4725,13 +4732,26 @@
       if (!d || !t) return;
       d.className = "w-2 h-2 rounded-full " + STATES[kind][0];
       t.textContent = STATES[kind][1];
+      const box = document.getElementById("sync-status");
+      if (box) {
+        const retry = kind === "slow" || kind === "error" || kind === "local";
+        box.style.cursor = retry ? "pointer" : "";
+        box.title = retry ? "Klik untuk memuat ulang dan mencoba menyambung lagi" : "Status sinkronisasi";
+      }
     }
+    (function () {
+      const box = document.getElementById("sync-status");
+      if (box) box.addEventListener("click", () => { if (["slow", "error", "local"].includes(currentState)) location.reload(); });
+    })();
     function toast(msg, type) { if (window.__ctSync && window.__ctSync.toast) window.__ctSync.toast(msg, type); }
 
     async function startCloudSync(user) {
+      setStatus("connecting");
+      // Bila 15 dtk belum ada jawaban dari server, jangan menggantung di "Menyambung…"
+      setTimeout(() => { if (currentState === "connecting") setStatus("slow"); }, 15000);
       let fs;
       try {
-        fs = await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js");
+        fs = await firestorePromise;
       } catch (e) {
         console.warn("Firestore gagal dimuat, berjalan dalam mode lokal.", e);
         setStatus("local");
@@ -4742,7 +4762,7 @@
 
       let db;
       try {
-        db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+        db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }), experimentalAutoDetectLongPolling: true });
       } catch (e) {
         db = fs.getFirestore(app);
       }
