@@ -188,6 +188,12 @@
           <p class="mt-1 text-[11px] text-slate-500">Jam datang opsional. Terisi otomatis jika tanggalnya hari ini; dicatat saja dan belum ditampilkan di dashboard.</p>
         </div>
 
+        <!-- Batch Validasi (opsional, hanya dilacak) -->
+        <label class="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer bg-violet-50/70 border border-violet-200 rounded-xl px-3 py-2.5">
+          <input type="checkbox" id="inc-validasi" class="mt-0.5 rounded border-violet-300 text-violet-600 focus:ring-violet-500" />
+          <span><strong class="text-violet-900">Batch Validasi</strong> — tambahkan dokumen <em>QC Validasi</em> &amp; <em>Laporan Interim</em>. Hanya dilacak, tidak memengaruhi cycle time, KPI, maupun status Ready DPJ.</span>
+        </label>
+
         <!-- Optional Note -->
         <div>
           <label for="inc-note" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Catatan Kedatangan (Opsional)</label>
@@ -2293,6 +2299,7 @@
                   </div>
                   ${qcPill}
                   ${mcPill}
+                  ${extraPillsHtml(batch)}
                 </div>
               </td>
               <td class="${cellPad} align-middle">${statusBadge}</td>
@@ -2463,6 +2470,7 @@
         incomingTimeAuto = false;
         onIncomingDateChange();
         document.getElementById("inc-note").value = "";
+        const incVal = document.getElementById("inc-validasi"); if (incVal) incVal.checked = false;
 
         updateIncomingBetsUi(false, true);
         if (preselectedDocCode) {
@@ -2791,6 +2799,8 @@
       function submitIncomingDocument() {
         const receiveDate = normalizeDateStr(document.getElementById("inc-receive-date").value);
         const note = (document.getElementById("inc-note").value || "").trim();
+        const incValEl = document.getElementById("inc-validasi");
+        const validasiChecked = !!(incValEl && incValEl.checked);
         const betsVal = normalizeBets(document.getElementById("inc-new-bets").value);
         const receiveClock = cleanClock(document.getElementById("inc-receive-time").value);
         const recordedAt = new Date().toISOString();
@@ -2857,6 +2867,7 @@
             newBatch.docs[code].arrivalNoteDone = false;
           });
 
+          if (validasiChecked) newBatch.validasi = true;
           batches.unshift(newBatch);
           saveBatches();
           closeIncomingModal();
@@ -2879,6 +2890,7 @@
           if (note) { docObj.arrivalNote = note; docObj.arrivalNoteDone = false; }
         });
 
+        if (validasiChecked) target.validasi = true;
         saveBatches();
         closeIncomingModal();
         renderDashboard();
@@ -4153,7 +4165,148 @@
       window.onIncomingBetsOrProductChange = onIncomingBetsOrProductChange;
       window.onIncomingProductPresetChange = onIncomingProductPresetChange;
 
+      /* =====================================================================
+         DOKUMEN TAMBAHAN BATCH VALIDASI (QC Validasi, Laporan Interim)
+         Hanya DILACAK: tidak ikut evaluateBatch, cycle time, KPI, maupun status Ready/Released.
+         Data: batch.validasi (boolean) + batch.extras[kode] = { receiveTime, doneTime, na, note }
+         Dokumen opsional baru cukup ditambah ke EXTRA_DOC_LIST.
+         ===================================================================== */
+      const EXTRA_DOC_LIST = [
+        { code: "VQC", label: "QC Validasi" },
+        { code: "LI", label: "Laporan Interim" }
+      ];
+
+      function getExtra(batch, code) {
+        const x = batch && batch.extras && batch.extras[code];
+        return { receiveTime: "", doneTime: "", na: false, note: "", ...(x || {}) };
+      }
+      function extraStatus(x) {
+        if (x.na) return "NA";
+        if (x.doneTime) return "DONE";
+        if (x.receiveTime) return "IN";
+        return "NONE";
+      }
+
+      function extraPillsHtml(batch) {
+        if (!batch.validasi) {
+          return `<button type="button" title="Tandai sebagai batch validasi (menambah QC Validasi &amp; Laporan Interim, hanya dilacak)" onclick="enableValidasi('${escapeHtml(batch.id)}')" class="px-2 py-0.5 rounded-lg border border-dashed border-slate-300 text-[10px] font-semibold text-slate-400 hover:border-violet-400 hover:text-violet-700 transition">+ Validasi</button>`;
+        }
+        const pills = EXTRA_DOC_LIST.map(def => {
+          const x = getExtra(batch, def.code);
+          const st = extraStatus(x);
+          let cls = "border border-dashed border-violet-300 bg-white text-violet-600 hover:bg-violet-50", txt = "Belum";
+          let tip = `${def.label}: belum masuk`;
+          if (st === "NA") { cls = "bg-slate-100 text-slate-400 border border-slate-200 line-through"; txt = "N/A"; tip = `${def.label}: tidak perlu`; }
+          else if (st === "DONE") { cls = "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"; txt = "✓"; tip = `${def.label}: selesai ${x.doneTime} (masuk ${x.receiveTime})`; }
+          else if (st === "IN") { cls = "bg-violet-100 text-violet-800 border border-violet-200 hover:bg-violet-200"; txt = "Masuk"; tip = `${def.label}: masuk ${x.receiveTime}, belum selesai`; }
+          if (x.note) tip += ` — ${x.note}`;
+          return `<button type="button" title="${escapeHtml(tip)}" onclick="openExtraModal('${escapeHtml(batch.id)}', '${def.code}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition ${cls}"><span>${def.code}</span><span class="opacity-85">${txt}</span></button>`;
+        }).join("");
+        return `<div class="inline-flex items-center gap-1 p-1 rounded-xl bg-violet-50/60 border border-violet-200"><span class="text-[10px] font-extrabold text-violet-600 px-1">VAL</span>${pills}</div>`;
+      }
+
+      function enableValidasi(batchId) {
+        const b = batches.find(x => x.id === batchId);
+        if (!b) return;
+        b.validasi = true;
+        saveBatches(); renderDashboard();
+        showToast(`Batch ${batchLabel(b)} ditandai validasi: QC Validasi & Laporan Interim ditambahkan (hanya dilacak).`, "success");
+      }
+
+      let extraEditing = null;   // { batchId, code }
+      function ensureExtraModal() {
+        let m = document.getElementById("extra-modal");
+        if (m) return m;
+        m = document.createElement("div");
+        m.id = "extra-modal";
+        m.className = "hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50";
+        m.innerHTML = `
+          <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="px-5 py-3.5 bg-violet-900 text-white">
+              <div id="ex-title" class="text-sm font-extrabold"></div>
+              <div id="ex-sub" class="text-xs text-violet-200"></div>
+            </div>
+            <div class="p-5 flex flex-col gap-3.5">
+              <div>
+                <div class="flex items-center justify-between mb-1"><label for="ex-receive" class="text-xs font-bold text-slate-700 uppercase tracking-wider">Tanggal Masuk</label><button type="button" onclick="extraFillToday('ex-receive')" class="text-xs font-semibold text-blue-700 hover:text-blue-900">Tanggal Berjalan</button></div>
+                <input type="date" id="ex-receive" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500" />
+              </div>
+              <div>
+                <div class="flex items-center justify-between mb-1"><label for="ex-done" class="text-xs font-bold text-slate-700 uppercase tracking-wider">Tanggal Selesai</label><button type="button" onclick="extraFillToday('ex-done')" class="text-xs font-semibold text-blue-700 hover:text-blue-900">Tanggal Berjalan</button></div>
+                <input type="date" id="ex-done" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500" />
+              </div>
+              <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer"><input type="checkbox" id="ex-na" class="rounded border-slate-300" /> Tidak perlu (N/A) untuk batch ini</label>
+              <div>
+                <label for="ex-note" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Catatan (opsional)</label>
+                <input type="text" id="ex-note" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500" />
+              </div>
+              <p class="text-[11px] text-slate-500">Hanya dilacak — tidak memengaruhi cycle time, KPI, atau status Ready DPJ. Kosongkan kedua tanggal untuk status Belum.</p>
+            </div>
+            <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+              <button type="button" onclick="removeValidasi()" class="text-xs font-semibold text-red-700 hover:text-red-900">Hapus tanda Validasi</button>
+              <div class="flex gap-2">
+                <button type="button" onclick="closeExtraModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-100">Batal</button>
+                <button type="button" onclick="saveExtraModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-violet-600 text-white hover:bg-violet-700">Simpan</button>
+              </div>
+            </div>
+          </div>`;
+        document.body.appendChild(m);
+        return m;
+      }
+      function openExtraModal(batchId, code) {
+        const b = batches.find(x => x.id === batchId);
+        const def = EXTRA_DOC_LIST.find(d => d.code === code);
+        if (!b || !def) return;
+        const m = ensureExtraModal();
+        const x = getExtra(b, code);
+        extraEditing = { batchId, code };
+        document.getElementById("ex-title").textContent = `${def.code} — ${def.label}`;
+        document.getElementById("ex-sub").textContent = `Batch ${batchLabel(b)} • ${b.productName || b.batchName || ""}`;
+        document.getElementById("ex-receive").value = x.receiveTime || "";
+        document.getElementById("ex-done").value = x.doneTime || "";
+        document.getElementById("ex-na").checked = !!x.na;
+        document.getElementById("ex-note").value = x.note || "";
+        m.classList.remove("hidden");
+      }
+      function closeExtraModal() {
+        const m = document.getElementById("extra-modal");
+        if (m) m.classList.add("hidden");
+        extraEditing = null;
+      }
+      function extraFillToday(id) { const el = document.getElementById(id); if (el) el.value = activeDateStr; }
+      function saveExtraModal() {
+        if (!extraEditing) return;
+        const b = batches.find(x => x.id === extraEditing.batchId);
+        if (!b) { closeExtraModal(); return; }
+        let receive = document.getElementById("ex-receive").value || "";
+        const done = document.getElementById("ex-done").value || "";
+        if (done && !receive) receive = done;
+        if (done && receive && done < receive) { showToast("Tanggal selesai tidak boleh sebelum tanggal masuk.", "error"); return; }
+        b.extras = b.extras || {};
+        b.extras[extraEditing.code] = {
+          receiveTime: receive, doneTime: done,
+          na: document.getElementById("ex-na").checked,
+          note: (document.getElementById("ex-note").value || "").trim()
+        };
+        saveBatches(); closeExtraModal(); renderDashboard();
+        showToast("Dokumen validasi diperbarui.", "success");
+      }
+      function removeValidasi() {
+        if (!extraEditing) return;
+        const b = batches.find(x => x.id === extraEditing.batchId);
+        if (!b) return;
+        if (!window.confirm("Hapus tanda Validasi dari batch ini? Data QC Validasi & Laporan Interim batch ini akan dihapus.")) return;
+        b.validasi = false; delete b.extras;
+        saveBatches(); closeExtraModal(); renderDashboard();
+      }
+
       window.openDocModal = openDocModal;
+      window.enableValidasi = enableValidasi;
+      window.openExtraModal = openExtraModal;
+      window.closeExtraModal = closeExtraModal;
+      window.saveExtraModal = saveExtraModal;
+      window.extraFillToday = extraFillToday;
+      window.removeValidasi = removeValidasi;
       window.closeDocModal = closeDocModal;
       window.quickToggleRequired = quickToggleRequired;
       window.quickSaveNaNote = quickSaveNaNote;
