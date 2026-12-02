@@ -4709,7 +4709,7 @@
        Struktur:  workspaces/main/batches/{b_<id>}   -> { o, data(JSON), updatedAt, updatedBy }
                   workspaces/main/products/{p_<id>}  -> { o, data(JSON), updatedAt, updatedBy }
        - Satu dokumen per batch/produk, jadi dua orang mengedit batch berbeda tidak saling menimpa.
-       - Cache offline (IndexedDB): perubahan saat offline diantrikan & terkirim otomatis saat online.
+       - Cache Firestore di memori (tanpa IndexedDB); salinan lokal ada di localStorage.
        - Perangkat pertama yang login saat cloud kosong akan mengunggah data lokalnya (seed).
        ===================================================================== */
     const ui = {
@@ -4757,12 +4757,14 @@
         setStatus("local");
         return;
       }
-      const { initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+      const { initializeFirestore, memoryLocalCache,
               collection, doc, onSnapshot, writeBatch, setDoc, getDocFromServer, serverTimestamp } = fs;
 
       let db;
       try {
-        db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }), experimentalAutoDetectLongPolling: true });
+        // Cache di memori saja (bukan IndexedDB): tidak ada cache lama/kunci antar-tab yang bisa macet.
+        // Salinan lokal aplikasi tetap disimpan di localStorage.
+        db = initializeFirestore(app, { localCache: memoryLocalCache(), experimentalAutoDetectLongPolling: true });
       } catch (e) {
         db = fs.getFirestore(app);
       }
@@ -4858,8 +4860,15 @@
         // Dipanggil dashboard setiap kali data lokal disimpan
         window.__ctSync[hookName] = (arr) => { if (ready) flush(arr); };
 
+        function backupLocal() {
+          try {
+            const loc = bridgeGet();
+            if (loc && loc.length) localStorage.setItem("ct_backup_" + name, JSON.stringify({ at: new Date().toISOString(), data: loc }));
+          } catch (e) {}
+        }
         function handle(snap) {
           lastSnap = snap;
+          const firstLoad = !ready;
           const fromServer = !snap.metadata.fromCache;
 
           if (!ready) {
@@ -4873,7 +4882,7 @@
                 ready = true;
                 if (m.exists()) {
                   known.clear();
-                  if (bridgeGet().length) bridgeApply([]);
+                  if (bridgeGet().length) { backupLocal(); bridgeApply([]); }
                 } else {
                   flush(bridgeGet());
                 }
@@ -4895,7 +4904,10 @@
           }
 
           const remoteArr = rememberFrom(snap);
-          if (JSON.stringify(remoteArr) !== JSON.stringify(bridgeGet())) bridgeApply(remoteArr);
+          if (JSON.stringify(remoteArr) !== JSON.stringify(bridgeGet())) {
+            if (firstLoad) backupLocal();
+            bridgeApply(remoteArr);
+          }
           if (fromServer) refreshStatus();
         }
 
