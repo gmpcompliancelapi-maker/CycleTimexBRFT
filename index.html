@@ -526,6 +526,22 @@
             <tbody id="kpi-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
           </table>
         </div>
+        <div class="border border-slate-200 rounded-2xl p-4 space-y-3">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Target Harian Pelaksana</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="kpi-daily-target" class="block text-xs font-bold text-slate-700 mb-1">Target poin per hari</label>
+              <input type="number" min="0" step="0.5" id="kpi-daily-target" placeholder="mis. 20" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <p class="text-[11px] text-slate-500 mt-1">Berlaku sama untuk Line 1 dan Line 2. Poin harian = jumlah poin dokumen yang First Check-nya dilakukan pada hari itu. Kosongkan untuk menonaktifkan target.</p>
+            </div>
+            <div>
+              <label for="kpi-off-dates" class="block text-xs font-bold text-slate-700 mb-1">Hari libur / cuti bersama</label>
+              <textarea id="kpi-off-dates" rows="3" placeholder="2026-12-25&#10;2026-12-31" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"></textarea>
+              <p class="text-[11px] text-slate-500 mt-1">Satu tanggal per baris (YYYY-MM-DD). Sabtu &amp; Minggu otomatis libur; hari libur tidak butuh justifikasi.</p>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500">Target berlaku untuk seluruh bulan yang dilihat (mengubahnya ikut menilai ulang hari-hari lampau).</p>
+        </div>
         <div class="flex items-center justify-between gap-2">
           <span class="text-[11px] text-slate-500">Kosongkan kolom bila dokumen tidak dinilai pada line tersebut.</span>
           <button type="button" id="kpi-save-btn" onclick="saveKpiTab()" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 transition">Simpan Nilai KPI</button>
@@ -825,6 +841,7 @@
       <div class="ml-auto flex flex-wrap items-center gap-2">
         <button type="button" id="btn-csv-sum" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition">Ekspor Ringkasan (CSV)</button>
         <button type="button" id="btn-csv-det" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition">Ekspor Detail (CSV)</button>
+        <button type="button" id="btn-csv-day" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition">Ekspor Harian + Justifikasi (CSV)</button>
       </div>
     </section>
 
@@ -1191,6 +1208,24 @@
         if (window.__ctSync && window.__ctSync.onKpiPointsSaved) window.__ctSync.onKpiPointsSaved(cloneObj(kpiPoints));
       }
 
+      /* ---------- Target harian KPI + justifikasi ---------- */
+      const KPI_SET_KEY = "ct_kpi_settings_v1";
+      const KPI_JUST_KEY = "ct_kpi_just_v1";
+      let kpiSettings = { dailyTarget: null, offDates: [] };   // target poin/hari (sama untuk Line 1 & 2) + tanggal libur
+      let kpiJust = {};   // id -> { id, key, person, date, points, target, reason, text, by, at }
+
+      function normalizeKpiSettings(o) {
+        const raw = o ? o.dailyTarget : null;
+        const t = (raw === null || raw === undefined || raw === "") ? null : Number(raw);
+        const off = Array.isArray(o && o.offDates) ? o.offDates.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(String(d))) : [];
+        return { dailyTarget: (t !== null && Number.isFinite(t) && t >= 0) ? t : null, offDates: Array.from(new Set(off)).sort() };
+      }
+      function loadKpiExtras() {
+        try { const r = window.localStorage.getItem(KPI_SET_KEY); kpiSettings = normalizeKpiSettings(r ? JSON.parse(r) : null); } catch (e) { kpiSettings = normalizeKpiSettings(null); }
+        try { const r = window.localStorage.getItem(KPI_JUST_KEY); const o = r ? JSON.parse(r) : {}; kpiJust = (o && typeof o === "object") ? o : {}; } catch (e) { kpiJust = {}; }
+      }
+      function saveKpiJustLocal() { try { window.localStorage.setItem(KPI_JUST_KEY, JSON.stringify(kpiJust)); } catch (e) {} }
+
       // Mengembalikan angka, atau null bila belum diatur
       function getKpiPoint(code, line) {
         const row = kpiPoints && kpiPoints[code];
@@ -1212,6 +1247,9 @@
           };
           return `<tr><td class="py-2.5 px-4 font-bold text-slate-900">${escapeHtml(def.code)} <span class="font-medium text-slate-500">— ${escapeHtml(def.label)}</span></td><td class="py-2.5 px-4">${cell(1)}</td><td class="py-2.5 px-4">${cell(2)}</td></tr>`;
         }).join("");
+        const tEl = document.getElementById("kpi-daily-target"), oEl = document.getElementById("kpi-off-dates");
+        if (tEl) { tEl.value = kpiSettings.dailyTarget === null ? "" : kpiSettings.dailyTarget; tEl.disabled = !manage; }
+        if (oEl) { oEl.value = (kpiSettings.offDates || []).join("\n"); oEl.disabled = !manage; }
         const note = document.getElementById("kpi-admin-note");
         const btn = document.getElementById("kpi-save-btn");
         if (note) { note.textContent = manage ? "" : "Hanya admin yang dapat mengubah Nilai KPI."; note.classList.toggle("hidden", manage); }
@@ -1220,6 +1258,12 @@
 
       function saveKpiTab() {
         if (!canManageMaster()) { showToast("Hanya admin yang dapat mengubah Nilai KPI.", "error"); return; }
+        const tRaw = (document.getElementById("kpi-daily-target").value || "").trim();
+        if (tRaw !== "" && !(Number.isFinite(Number(tRaw)) && Number(tRaw) >= 0)) { showToast("Target harian harus berupa angka 0 atau lebih.", "error"); return; }
+        const offTokens = (document.getElementById("kpi-off-dates").value || "").split(/[\s,;]+/).filter(Boolean);
+        const badOff = offTokens.find(t => !/^\d{4}-\d{2}-\d{2}$/.test(t) || isNaN(new Date(t + "T00:00:00").getTime()));
+        if (badOff) { showToast("Tanggal libur tidak valid: " + badOff + " (format YYYY-MM-DD, satu per baris).", "error"); return; }
+        const newSettings = normalizeKpiSettings({ dailyTarget: tRaw === "" ? null : Number(tRaw), offDates: offTokens });
         const next = {};
         DOC_LIST.forEach(def => {
           next[def.code] = {};
@@ -1230,7 +1274,11 @@
         });
         kpiPoints = next;
         persistKpiPoints();
-        showToast("Nilai KPI disimpan. Berlaku untuk First Check berikutnya.", "success");
+        kpiSettings = newSettings;
+        try { window.localStorage.setItem(KPI_SET_KEY, JSON.stringify(kpiSettings)); } catch (e) {}
+        if (window.__ctSync && window.__ctSync.onKpiSettingsSaved) window.__ctSync.onKpiSettingsSaved(cloneObj(kpiSettings));
+        window.dispatchEvent(new Event("ct:data"));
+        showToast("Nilai KPI & target harian disimpan. Nilai dokumen berlaku untuk First Check berikutnya.", "success");
       }
 
       // Produk milik batch: lewat kode AA pada No. Bets (AABBC), atau lewat kesamaan nama produk
@@ -4352,6 +4400,32 @@
         getProducts: function () { return cloneObj(masterProducts); },
         getPersonnel: function () { return cloneObj(masterPersonnel); },
         getKpiPoints: function () { return cloneObj(kpiPoints); },
+        getKpiSettings: function () { return cloneObj(kpiSettings); },
+        applyRemoteKpiSettings: function (obj) {
+          kpiSettings = normalizeKpiSettings(obj);
+          try { window.localStorage.setItem(KPI_SET_KEY, JSON.stringify(kpiSettings)); } catch (e) {}
+          const mm = document.getElementById("master-modal");
+          if (mm && !mm.classList.contains("hidden") && masterTab === "kpi") renderKpiTab();
+          window.dispatchEvent(new Event("ct:data"));
+        },
+        getKpiJust: function () { return cloneObj(kpiJust); },
+        applyRemoteKpiJust: function (map) {
+          kpiJust = (map && typeof map === "object") ? map : {};
+          saveKpiJustLocal();
+          window.dispatchEvent(new Event("ct:data"));
+        },
+        saveKpiJust: function (item) {
+          const u = window.firebaseAuth && window.firebaseAuth.currentUser;
+          const rec = { ...item, by: (u && u.email) || "", at: new Date().toISOString() };
+          kpiJust[rec.id] = rec; saveKpiJustLocal();
+          if (window.__ctSync.onKpiJustSaved) window.__ctSync.onKpiJustSaved({ set: rec });
+          window.dispatchEvent(new Event("ct:data"));
+        },
+        deleteKpiJust: function (id) {
+          delete kpiJust[id]; saveKpiJustLocal();
+          if (window.__ctSync.onKpiJustSaved) window.__ctSync.onKpiJustSaved({ del: id });
+          window.dispatchEvent(new Event("ct:data"));
+        },
         applyRemoteKpiPoints: function (obj) {
           kpiPoints = obj && typeof obj === "object" ? obj : {};
           try { if (window.localStorage) window.localStorage.setItem(KPI_STORAGE_KEY, JSON.stringify(kpiPoints)); } catch (e) {}
@@ -4394,6 +4468,7 @@
         loadProducts();
         loadPersonnel();
         loadKpiPoints();
+        loadKpiExtras();
         loadBatches();
         applyView(true);
       });
@@ -4416,7 +4491,48 @@
     }
 
     /* ================= DATA ================= */
-    const store = { batches: [], products: [], personnel: [], points: {}, ready: { batches: false } };
+    const store = { batches: [], products: [], personnel: [], points: {}, settings: { dailyTarget: null, offDates: [] }, just: {}, ready: { batches: false } };
+
+    /* ---------- Target harian & justifikasi ---------- */
+    const pad2 = (n) => String(n).padStart(2, "0");
+    const todayStr = () => { const n = new Date(); return n.getFullYear() + "-" + pad2(n.getMonth() + 1) + "-" + pad2(n.getDate()); };
+    const justId = (key, date) => String(key).replace(/[^a-z0-9]+/gi, "_") + "_" + date;
+    const REASONS = ["Batch / dokumen belum tersedia", "Menunggu dokumen dari lab / bagian lain", "Cuti / izin / sakit", "Tugas lain di luar pemeriksaan", "Kendala alat / sistem", "Lainnya"];
+    function isOffDate(ds) {
+      const [y, m, d] = ds.split("-").map(Number);
+      const wd = new Date(y, m - 1, d).getDay();
+      return wd === 0 || wd === 6 || ((store.settings && store.settings.offDates) || []).includes(ds);
+    }
+    function workdaysOf(month) {
+      const [y, m] = month.split("-").map(Number);
+      const last = new Date(y, m, 0).getDate(), t = todayStr(), out = [];
+      for (let d = 1; d <= last; d++) {
+        const ds = y + "-" + pad2(m) + "-" + pad2(d);
+        if (ds > t) break;
+        if (!isOffDate(ds)) out.push(ds);
+      }
+      return out;
+    }
+    function dayList(p, month) {
+      const target = store.settings ? store.settings.dailyTarget : null;
+      const perDay = new Map();
+      p.rows.forEach((r) => { const k = String(r.date).slice(0, 10); const v = perDay.get(k) || { n: 0, pts: 0 }; v.n++; v.pts += r.points; perDay.set(k, v); });
+      const dates = new Set(perDay.keys());
+      workdaysOf(month).forEach((d) => dates.add(d));
+      const today = todayStr();
+      return Array.from(dates).sort().map((date) => {
+        const v = perDay.get(date) || { n: 0, pts: 0 };
+        const just = store.just[justId(p.key, date)] || null;
+        let status = "none";
+        if (target !== null && target !== undefined) {
+          if (v.pts >= target) status = "ok";
+          else if (isOffDate(date)) status = "off";
+          else if (date >= today) status = "pending";
+          else status = just ? "justified" : "miss";
+        }
+        return { date, n: v.n, pts: v.pts, target, status, just };
+      });
+    }
 
     function productForBatch(b) {
       const bets = normBets(b.batchNo || "");
@@ -4493,6 +4609,7 @@
         if (!byPerson.has(key)) byPerson.set(key, { key, name: p.name, matched: true, line: (Number(p.line) === 1 || Number(p.line) === 2) ? Number(p.line) : null, docs: 0, points: 0, byCode: { PP: 0, KP: 0, KS: 0, QC: 0, MC: 0 }, cross: 0, rows: [] });
       });
       const people = Array.from(byPerson.values()).sort((a, c) => c.points - a.points || c.docs - a.docs || a.name.localeCompare(c.name, "id"));
+      people.forEach((p) => { p.days = dayList(p, month); p.missing = p.days.filter((x) => x.status === "miss").length; });
       return { rows, people, warn };
     }
 
@@ -4505,6 +4622,8 @@
       const s = window.__ctSync; if (!s) return;
       store.batches = s.getBatches(); store.products = s.getProducts(); store.personnel = s.getPersonnel();
       store.points = s.getKpiPoints ? s.getKpiPoints() : {};
+      store.settings = s.getKpiSettings ? s.getKpiSettings() : { dailyTarget: null, offDates: [] };
+      store.just = s.getKpiJust ? s.getKpiJust() : {};
     }
     function schedule() { if (!active || raf) return; raf = requestAnimationFrame(() => { raf = 0; render(); }); }
     window.addEventListener("ct:data", schedule);
@@ -4535,6 +4654,10 @@
       if (w.estimate) wl.push(`${w.estimate} dokumen adalah <b>estimasi</b> (diperiksa sebelum fitur KPI; memakai nilai master saat ini).`);
       if (w.unmatchedNames.size) wl.push(`Nama belum ada di Master Personel: <b>${Array.from(w.unmatchedNames.values()).map(esc).join(", ")}</b>. Tambahkan di Master Data → Personel.`);
       if (w.noPersonLine.size) wl.push(`Pelaksana tanpa Line: <b>${Array.from(w.noPersonLine).map(esc).join(", ")}</b>.`);
+      const targetNow = store.settings ? store.settings.dailyTarget : null;
+      const totalMissing = res.people.reduce((a, p) => a + p.missing, 0);
+      if (targetNow === null || targetNow === undefined) wl.push("Target harian belum diatur (Master Data → Nilai KPI → Target Harian).");
+      else if (totalMissing) wl.push(`<b>${totalMissing} hari</b> target (${fmt(targetNow)} poin/hari) tidak tercapai dan <b>belum ada justifikasi</b>. Buka detail Pelaksana → Per Hari.`);
       $("warnings").classList.toggle("hidden", wl.length === 0);
       $("warnings").innerHTML = wl.map((t) => `<div>⚠ ${t}</div>`).join("");
 
@@ -4554,7 +4677,8 @@
             <td class="py-2.5 px-3 text-right font-extrabold text-blue-700">${fmt(p.points)}</td>
             ${DOCS.map((c) => `<td class="py-2.5 px-3 text-right text-slate-600">${p.byCode[c] || "·"}</td>`).join("")}
             <td class="py-2.5 px-3 text-right text-slate-600">${p.cross || "·"}</td>
-          </tr>`).join("") : `<tr><td colspan="10" class="py-5 px-3 text-center text-slate-500">Belum ada Pelaksana pada kelompok ini.</td></tr>`;
+            <td class="py-2.5 px-3 text-right">${p.missing ? `<span class="px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[11px] font-extrabold">${p.missing}</span>` : "·"}</td>
+          </tr>`).join("") : `<tr><td colspan="11" class="py-5 px-3 text-center text-slate-500">Belum ada Pelaksana pada kelompok ini.</td></tr>`;
         return `
           <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
             <div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
@@ -4565,7 +4689,7 @@
               <table class="w-full text-left text-xs">
                 <thead><tr class="bg-white text-slate-500 text-[11px] font-bold uppercase tracking-wider border-b border-slate-200">
                   <th class="py-2 px-3">#</th><th class="py-2 px-3">Pelaksana</th><th class="py-2 px-3 text-right">Dokumen</th><th class="py-2 px-3 text-right">Poin</th>
-                  ${DOCS.map((c) => `<th class="py-2 px-3 text-right">${c}</th>`).join("")}<th class="py-2 px-3 text-right" title="Dokumen dari line yang berbeda dengan line Pelaksana">Lintas Line</th>
+                  ${DOCS.map((c) => `<th class="py-2 px-3 text-right">${c}</th>`).join("")}<th class="py-2 px-3 text-right" title="Dokumen dari line yang berbeda dengan line Pelaksana">Lintas Line</th><th class="py-2 px-3 text-right" title="Hari target tidak tercapai yang belum ada justifikasi">Belum Justif.</th>
                 </tr></thead>
                 <tbody class="divide-y divide-slate-100">${body}</tbody>
               </table>
@@ -4577,6 +4701,99 @@
         tr.addEventListener("click", () => { selected = selected === tr.dataset.key ? null : tr.dataset.key; render(); });
       });
       renderDetail();
+    }
+
+    function dayTargetNote() {
+      const t = store.settings ? store.settings.dailyTarget : null;
+      return t === null || t === undefined ? "(target belum diatur)" : "(target " + fmt(t) + " poin/hari)";
+    }
+    function dayRowsHtml(p) {
+      if (!p.days.length) return `<tr><td class="py-3 px-3 text-slate-500">Belum ada hari kerja.</td></tr>`;
+      return p.days.slice().reverse().map((x) => {
+        let cell = "";
+        if (x.status === "ok") cell = `<span class="font-extrabold text-emerald-700">✓</span>`;
+        else if (x.status === "pending") cell = `<span class="text-slate-400">berjalan</span>`;
+        else if (x.status === "off") cell = `<span class="text-slate-400">libur</span>`;
+        else if (x.status === "miss") cell = `<button type="button" data-just="${esc(x.date)}" class="px-2 py-1 rounded-lg bg-red-50 border border-red-200 text-red-700 font-bold hover:bg-red-100 whitespace-nowrap">✗ Tulis justifikasi</button>`;
+        else if (x.status === "justified") cell = `<button type="button" data-just="${esc(x.date)}" title="${esc((x.just.reason || "") + " — " + (x.just.text || ""))}" class="px-2 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-bold hover:bg-amber-100 whitespace-nowrap">Justifikasi ✓</button>`;
+        return `<tr><td class="py-1.5 px-3 font-semibold whitespace-nowrap">${esc(x.date)}</td><td class="py-1.5 px-2 text-right">${x.n} dok</td><td class="py-1.5 px-2 text-right font-bold text-blue-700">${fmt(x.pts)}</td><td class="py-1.5 px-2 text-right">${cell}</td></tr>`;
+      }).join("");
+    }
+
+    /* ---------- Modal justifikasi ---------- */
+    let justEditing = null;
+    function ensureJustModal() {
+      let m = document.getElementById("just-modal");
+      if (m) return m;
+      m = document.createElement("div");
+      m.id = "just-modal";
+      m.className = "hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50";
+      m.innerHTML = `
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+          <div class="px-5 py-3.5 bg-slate-900 text-white">
+            <div class="text-sm font-extrabold">Justifikasi KPI Harian</div>
+            <div id="jm-sub" class="text-xs text-slate-300"></div>
+          </div>
+          <div class="p-5 flex flex-col gap-3.5">
+            <div id="jm-info" class="px-3 py-2 rounded-xl text-xs font-semibold bg-red-50 border border-red-200 text-red-800"></div>
+            <div>
+              <label for="jm-reason" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Alasan</label>
+              <select id="jm-reason" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+            </div>
+            <div>
+              <label for="jm-text" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Penjelasan <span class="text-red-600">*</span></label>
+              <textarea id="jm-text" rows="4" placeholder="Jelaskan kondisi yang menyebabkan target tidak tercapai (min. 10 karakter)" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+            </div>
+            <p id="jm-meta" class="text-[11px] text-slate-500"></p>
+          </div>
+          <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+            <button type="button" id="jm-del" class="text-xs font-semibold text-red-700 hover:text-red-900">Hapus justifikasi</button>
+            <div class="flex gap-2">
+              <button type="button" id="jm-cancel" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-100">Batal</button>
+              <button type="button" id="jm-save" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700">Simpan</button>
+            </div>
+          </div>
+        </div>`;
+      document.body.appendChild(m);
+      document.getElementById("jm-cancel").addEventListener("click", closeJust);
+      document.getElementById("jm-save").addEventListener("click", saveJust);
+      document.getElementById("jm-del").addEventListener("click", delJust);
+      return m;
+    }
+    function openJust(personKey, date) {
+      const p = current && current.people.find((x) => x.key === personKey);
+      const day = p && p.days.find((x) => x.date === date);
+      if (!day) return;
+      const m = ensureJustModal();
+      justEditing = { key: p.key, person: p.name, date, pts: day.pts, target: day.target, id: justId(p.key, date) };
+      const ex = day.just;
+      document.getElementById("jm-sub").textContent = p.name + " • " + date;
+      document.getElementById("jm-info").textContent = "Capaian " + fmt(day.pts) + " dari target " + fmt(day.target) + " poin (" + day.n + " dokumen).";
+      const sel = document.getElementById("jm-reason");
+      sel.innerHTML = REASONS.map((r) => `<option value="${esc(r)}">${esc(r)}</option>`).join("");
+      sel.value = ex && REASONS.includes(ex.reason) ? ex.reason : REASONS[0];
+      document.getElementById("jm-text").value = ex ? ex.text || "" : "";
+      document.getElementById("jm-meta").textContent = ex ? "Terakhir disimpan " + (ex.at ? new Date(ex.at).toLocaleString("id-ID") : "") + (ex.by ? " oleh " + ex.by : "") : "";
+      document.getElementById("jm-del").classList.toggle("hidden", !ex);
+      m.classList.remove("hidden");
+      document.getElementById("jm-text").focus();
+    }
+    function closeJust() { const m = document.getElementById("just-modal"); if (m) m.classList.add("hidden"); justEditing = null; }
+    function saveJust() {
+      if (!justEditing) return;
+      const text = (document.getElementById("jm-text").value || "").trim();
+      if (text.length < 10) { alert("Penjelasan wajib diisi (minimal 10 karakter)."); return; }
+      window.__ctSync.saveKpiJust({
+        id: justEditing.id, key: justEditing.key, person: justEditing.person, date: justEditing.date,
+        points: justEditing.pts, target: justEditing.target,
+        reason: document.getElementById("jm-reason").value, text
+      });
+      closeJust(); render();
+    }
+    function delJust() {
+      if (!justEditing || !window.confirm("Hapus justifikasi ini?")) return;
+      window.__ctSync.deleteKpiJust(justEditing.id);
+      closeJust(); render();
     }
 
     function renderDetail() {
@@ -4595,9 +4812,9 @@
         </div>
         <div class="p-4 grid grid-cols-1 lg:grid-cols-3 gap-5">
           <div>
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Per Hari</h3>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Per Hari <span class="normal-case font-medium text-slate-400">${dayTargetNote()}</span></h3>
             <div class="border border-slate-200 rounded-xl overflow-hidden"><table class="w-full text-xs"><tbody class="divide-y divide-slate-100">
-              ${days.length ? days.map(([d, v]) => `<tr><td class="py-1.5 px-3 font-semibold">${esc(d)}</td><td class="py-1.5 px-3 text-right">${v.n} dok</td><td class="py-1.5 px-3 text-right font-bold text-blue-700">${fmt(v.pts)}</td></tr>`).join("") : `<tr><td class="py-3 px-3 text-slate-500">Belum ada pemeriksaan.</td></tr>`}
+              ${dayRowsHtml(p)}
             </tbody></table></div>
           </div>
           <div class="lg:col-span-2">
@@ -4610,6 +4827,7 @@
             <p class="text-[11px] text-slate-500 mt-1">* estimasi (diperiksa sebelum fitur KPI).</p>
           </div>
         </div>`;
+      box.querySelectorAll("[data-just]").forEach((b) => b.addEventListener("click", () => openJust(p.key, b.dataset.just)));
       $("detail-close").addEventListener("click", () => { selected = null; render(); });
     }
 
@@ -4629,6 +4847,18 @@
       if (!current) return;
       const head = ["Bulan", "Pelaksana", "Line Pelaksana", "Tanggal First Check", "No. Bets", "Produk", "Dokumen", "Line Dokumen", "Poin", "Estimasi", "Lintas Line"];
       download(`kpi-detail-${current.month}.csv`, [head, ...current.rows.sort((a, c) => (a.date < c.date ? -1 : 1)).map((r) => [current.month, r.person, r.personLine || "", r.date, r.bets, r.product, r.code, r.line || "", r.points, r.estimated ? "ya" : "", r.cross ? "ya" : ""])]);
+    });
+
+    $("btn-csv-day").addEventListener("click", () => {
+      if (!current) return;
+      const label = { ok: "Tercapai", miss: "Tidak tercapai - belum dijustifikasi", justified: "Tidak tercapai - dijustifikasi", off: "Libur", pending: "Berjalan", none: "Target belum diatur" };
+      const head = ["Bulan", "Pelaksana", "Line Pelaksana", "Tanggal", "Dokumen", "Poin", "Target", "Status", "Alasan", "Justifikasi", "Ditulis oleh", "Waktu"];
+      const lines = [head];
+      current.people.forEach((p) => p.days.forEach((x) => lines.push([
+        current.month, p.name, p.line || "", x.date, x.n, x.pts, x.target === null || x.target === undefined ? "" : x.target, label[x.status] || "",
+        x.just ? x.just.reason : "", x.just ? x.just.text : "", x.just ? x.just.by : "", x.just ? x.just.at : ""
+      ])));
+      download(`kpi-harian-${current.month}.csv`, lines);
     });
 
     /* ================= KONTROL ================= */
@@ -4758,7 +4988,7 @@
         return;
       }
       const { initializeFirestore, memoryLocalCache,
-              collection, doc, onSnapshot, writeBatch, setDoc, getDocFromServer, serverTimestamp } = fs;
+              collection, doc, onSnapshot, writeBatch, setDoc, getDocFromServer, serverTimestamp, deleteField } = fs;
 
       let db;
       try {
@@ -4936,6 +5166,33 @@
           if (!snap.exists() || (snap.metadata && snap.metadata.hasPendingWrites)) return;
           try { bridge.applyRemoteKpiPoints(JSON.parse(snap.data().points || "{}")); } catch (e) {}
         }, (err) => console.warn("Nilai KPI tidak dapat dibaca:", err && err.code));
+      } catch (e) { console.warn(e); }
+
+      // Target harian KPI: satu dokumen kecil (meta/kpi_settings)
+      try {
+        const setRef = doc(db, "workspaces", "main", "meta", "kpi_settings");
+        bridge.onKpiSettingsSaved = (obj) => {
+          setDoc(setRef, { settings: JSON.stringify(obj), updatedAt: serverTimestamp(), updatedBy: user.email || user.uid })
+            .catch((err) => toast("Gagal menyimpan target KPI ke cloud: " + (err.code || err.message), "error"));
+        };
+        onSnapshot(setRef, (snap) => {
+          if (!snap.exists() || (snap.metadata && snap.metadata.hasPendingWrites)) return;
+          try { bridge.applyRemoteKpiSettings(JSON.parse(snap.data().settings || "{}")); } catch (e) {}
+        }, (err) => console.warn("Target KPI tidak dapat dibaca:", err && err.code));
+      } catch (e) { console.warn(e); }
+
+      // Justifikasi KPI: satu dokumen (meta/kpi_just) berisi peta id -> justifikasi; tiap simpan hanya menyentuh satu kunci
+      try {
+        const justRef = doc(db, "workspaces", "main", "meta", "kpi_just");
+        bridge.onKpiJustSaved = (op) => {
+          const items = op.set ? { [op.set.id]: op.set } : { [op.del]: deleteField() };
+          setDoc(justRef, { items, updatedAt: serverTimestamp() }, { merge: true })
+            .catch((err) => toast("Gagal menyimpan justifikasi ke cloud: " + (err.code || err.message), "error"));
+        };
+        onSnapshot(justRef, (snap) => {
+          if (!snap.exists() || (snap.metadata && snap.metadata.hasPendingWrites)) return;
+          try { bridge.applyRemoteKpiJust(snap.data().items || {}); } catch (e) {}
+        }, (err) => console.warn("Justifikasi KPI tidak dapat dibaca:", err && err.code));
       } catch (e) { console.warn(e); }
 
       // Baca-saja: perbaikan dari aplikasi BRFT (tidak memengaruhi status sinkronisasi bila aturan belum dibuka)
