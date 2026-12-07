@@ -4527,7 +4527,7 @@
         if (target !== null && target !== undefined) {
           if (v.pts >= target) status = "ok";
           else if (isOffDate(date)) status = "off";
-          else if (date >= today) status = "pending";
+          else if (date >= today) status = just ? "justified" : "pending";
           else status = just ? "justified" : "miss";
         }
         return { date, n: v.n, pts: v.pts, target, status, just };
@@ -4712,7 +4712,7 @@
       return p.days.slice().reverse().map((x) => {
         let cell = "";
         if (x.status === "ok") cell = `<span class="font-extrabold text-emerald-700">✓</span>`;
-        else if (x.status === "pending") cell = `<span class="text-slate-400">berjalan</span>`;
+        else if (x.status === "pending") cell = `<span class="text-slate-400 mr-1">berjalan</span><button type="button" data-just="${esc(x.date)}" class="px-2 py-1 rounded-lg bg-slate-50 border border-slate-300 text-slate-700 font-bold hover:bg-slate-100 whitespace-nowrap">Tulis justifikasi</button>`;
         else if (x.status === "off") cell = `<span class="text-slate-400">libur</span>`;
         else if (x.status === "miss") cell = `<button type="button" data-just="${esc(x.date)}" class="px-2 py-1 rounded-lg bg-red-50 border border-red-200 text-red-700 font-bold hover:bg-red-100 whitespace-nowrap">✗ Tulis justifikasi</button>`;
         else if (x.status === "justified") cell = `<button type="button" data-just="${esc(x.date)}" title="${esc((x.just.reason || "") + " — " + (x.just.text || ""))}" class="px-2 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-bold hover:bg-amber-100 whitespace-nowrap">Justifikasi ✓</button>`;
@@ -4768,7 +4768,7 @@
       justEditing = { key: p.key, person: p.name, date, pts: day.pts, target: day.target, id: justId(p.key, date) };
       const ex = day.just;
       document.getElementById("jm-sub").textContent = p.name + " • " + date;
-      document.getElementById("jm-info").textContent = "Capaian " + fmt(day.pts) + " dari target " + fmt(day.target) + " poin (" + day.n + " dokumen).";
+      document.getElementById("jm-info").textContent = "Capaian " + fmt(day.pts) + " dari target " + fmt(day.target) + " poin (" + day.n + " dokumen)." + (date >= todayStr() ? " Hari ini masih berjalan, capaian masih bisa bertambah." : "");
       const sel = document.getElementById("jm-reason");
       sel.innerHTML = REASONS.map((r) => `<option value="${esc(r)}">${esc(r)}</option>`).join("");
       sel.value = ex && REASONS.includes(ex.reason) ? ex.reason : REASONS[0];
