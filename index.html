@@ -584,6 +584,7 @@
         <details id="more-menu" class="relative">
           <summary class="list-none cursor-pointer select-none px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition" style="list-style:none">⋯ Lainnya</summary>
           <div class="absolute left-0 mt-1.5 z-40 w-64 bg-white border border-slate-200 rounded-xl shadow-lg p-1.5 flex flex-col gap-1">
+            <button type="button" onclick="closeMoreMenu(); openBackupModal()" class="text-left px-3 py-2 rounded-lg text-xs font-bold text-blue-700 hover:bg-blue-50 transition">Cadangan Data (unduh / pulihkan / email)…</button>
             <button type="button" onclick="closeMoreMenu(); resetDemoData()" class="text-left px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100 transition">Reset Data Demo</button>
             <button type="button" onclick="closeMoreMenu(); clearAllData()" class="text-left px-3 py-2 rounded-lg text-xs font-semibold text-red-700 hover:bg-red-50 transition">Kosongkan Data (mulai dari awal)</button>
           </div>
@@ -4367,7 +4368,163 @@
         saveBatches(); closeExtraModal(); renderDashboard();
       }
 
+
+      /* =====================================================================
+         CADANGAN DATA: unduh .json, pulihkan dari file, kirim ke email (via Google Apps Script)
+         ===================================================================== */
+      const BACKUP_CFG_KEY = "ct_backup_cfg_v1";
+      function backupCfg() {
+        try { const o = JSON.parse(window.localStorage.getItem(BACKUP_CFG_KEY) || "{}"); return { url: o.url || "", auto: !!o.auto, lastEmailAt: o.lastEmailAt || 0, lastDownloadAt: o.lastDownloadAt || 0 }; }
+        catch (e) { return { url: "", auto: false, lastEmailAt: 0, lastDownloadAt: 0 }; }
+      }
+      function saveBackupCfg(c) { try { window.localStorage.setItem(BACKUP_CFG_KEY, JSON.stringify(c)); } catch (e) {} }
+      function buildBackup() {
+        const u = window.firebaseAuth && window.firebaseAuth.currentUser;
+        return {
+          app: "cycle-time-backup", version: 1, createdAt: new Date().toISOString(), by: (u && u.email) || "",
+          data: { batches: cloneObj(batches), products: cloneObj(masterProducts), personnel: cloneObj(masterPersonnel),
+                  kpiPoints: cloneObj(kpiPoints), kpiSettings: cloneObj(kpiSettings), kpiJust: cloneObj(kpiJust) }
+        };
+      }
+      function backupSummary(b) {
+        const d = b.data || {};
+        return (d.batches || []).length + " batch, " + (d.products || []).length + " produk, " + (d.personnel || []).length + " personel, " + Object.keys(d.kpiJust || {}).length + " justifikasi";
+      }
+      function stampNow() { const n = new Date(); return n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0") + "_" + String(n.getHours()).padStart(2, "0") + String(n.getMinutes()).padStart(2, "0"); }
+      function downloadBackup(prefix) {
+        const b = buildBackup();
+        const blob = new Blob([JSON.stringify(b)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob); a.download = (prefix || "cycletime-backup") + "-" + stampNow() + ".json";
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        const c = backupCfg(); c.lastDownloadAt = Date.now(); saveBackupCfg(c);
+        return b;
+      }
+      function restoreFromBackup(b) {
+        if (!canManageMaster()) { showToast("Hanya admin yang dapat memulihkan data.", "error"); return false; }
+        if (!b || b.app !== "cycle-time-backup" || !b.data || !Array.isArray(b.data.batches)) { showToast("File bukan cadangan Cycle Time yang valid.", "error"); return false; }
+        const d = b.data;
+        if (!window.confirm("Pulihkan data dari cadangan " + (b.createdAt ? new Date(b.createdAt).toLocaleString("id-ID") : "") + "?\n" + backupSummary(b) + "\n\nData saat ini akan DIGANTI. Cadangan data saat ini diunduh otomatis lebih dulu (sebelum-pulihkan)." )) return false;
+        downloadBackup("cycletime-sebelum-pulihkan");
+        const arr = cloneObj(d.batches); normalizeAllBatches(arr); batches = arr; saveBatches();
+        masterProducts = cloneObj(d.products || []); saveProducts();
+        masterPersonnel = cloneObj(d.personnel || []); savePersonnel();
+        kpiPoints = cloneObj(d.kpiPoints || {}); persistKpiPoints();
+        kpiSettings = normalizeKpiSettings(d.kpiSettings);
+        try { window.localStorage.setItem(KPI_SET_KEY, JSON.stringify(kpiSettings)); } catch (e) {}
+        if (window.__ctSync && window.__ctSync.onKpiSettingsSaved) window.__ctSync.onKpiSettingsSaved(cloneObj(kpiSettings));
+        kpiJust = cloneObj(d.kpiJust || {}); saveKpiJustLocal();
+        if (window.__ctSync && window.__ctSync.onKpiJustSaved) Object.values(kpiJust).forEach(it => window.__ctSync.onKpiJustSaved({ set: it }));
+        renderDashboard();
+        showToast("Data dipulihkan dari cadangan: " + backupSummary(b) + ".", "success");
+        return true;
+      }
+      async function sendBackupEmail(force) {
+        const c = backupCfg();
+        if (!c.url) { showToast("URL Google Apps Script belum diisi.", "error"); return false; }
+        const b = buildBackup();
+        try {
+          const res = await fetch(c.url, { method: "POST", body: JSON.stringify({ app: "cycle-time-backup", force: !!force, summary: backupSummary(b), backup: b }) });
+          const j = await res.json();
+          if (!j || !j.ok) throw new Error((j && j.error) || "respons tidak dikenal");
+          const c2 = backupCfg(); c2.lastEmailAt = Date.now(); saveBackupCfg(c2);
+          if (force) showToast(j.skipped ? "Cadangan baru saja dikirim; tidak dikirim ulang." : "Cadangan terkirim ke email.", "success");
+          return true;
+        } catch (e) {
+          showToast("Gagal mengirim cadangan ke email: " + (e && e.message ? e.message : e), "error");
+          return false;
+        }
+      }
+      let backupBusy = false;
+      async function autoBackupCheck() {
+        const c = backupCfg();
+        if (!c.auto || !c.url || backupBusy || !navigator.onLine) return;
+        if (Date.now() - c.lastEmailAt < 20 * 3600 * 1000) return;
+        const st = window.__ctSync && window.__ctSync.getSyncState ? window.__ctSync.getSyncState() : "";
+        if (st !== "synced") return;   // jangan mencadangkan data yang belum selaras dengan cloud
+        backupBusy = true;
+        try { await sendBackupEmail(false); } finally { backupBusy = false; }
+      }
+      setTimeout(autoBackupCheck, 30000);
+      setInterval(autoBackupCheck, 3600000);
+
+      function ensureBackupModal() {
+        let m = document.getElementById("backup-modal");
+        if (m) return m;
+        m = document.createElement("div");
+        m.id = "backup-modal";
+        m.className = "hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50";
+        m.innerHTML = `
+          <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+              <div><div class="text-sm font-extrabold">Cadangan Data</div><div id="bk-sum" class="text-xs text-slate-300"></div></div>
+              <button type="button" id="bk-close" class="text-slate-300 hover:text-white text-lg leading-none" aria-label="Tutup">×</button>
+            </div>
+            <div class="p-5 flex flex-col gap-5">
+              <section class="flex flex-col gap-2">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">1. Unduh &amp; pulihkan</h3>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" id="bk-download" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700">Unduh cadangan (.json)</button>
+                  <button type="button" id="bk-restore" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-slate-300 hover:bg-slate-50">Pulihkan dari file…</button>
+                  <input type="file" id="bk-file" accept=".json,application/json" class="hidden" />
+                </div>
+                <p id="bk-dl-last" class="text-[11px] text-slate-500"></p>
+              </section>
+              <section class="flex flex-col gap-2 border-t border-slate-200 pt-4">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">2. Kirim otomatis ke email</h3>
+                <label for="bk-url" class="text-xs font-semibold text-slate-700">URL Web App Google Apps Script</label>
+                <input type="url" id="bk-url" placeholder="https://script.google.com/macros/s/…/exec" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer"><input type="checkbox" id="bk-auto" class="rounded border-slate-300" /> Kirim otomatis setiap hari (saat aplikasi dibuka di perangkat ini dan sudah tersinkron)</label>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" id="bk-save" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-white hover:bg-slate-900">Simpan pengaturan</button>
+                  <button type="button" id="bk-send" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-slate-300 hover:bg-slate-50">Kirim sekarang (tes)</button>
+                </div>
+                <p id="bk-em-last" class="text-[11px] text-slate-500"></p>
+                <details class="text-[11px] text-slate-600"><summary class="cursor-pointer font-semibold text-blue-700">Cara memasang skrip penerima (sekali saja, ±5 menit)</summary>
+                  <ol class="list-decimal ml-4 mt-1.5 space-y-1">
+                    <li>Buka <b>script.google.com</b> dengan akun Google yang akan menerima cadangan → <b>Proyek baru</b>.</li>
+                    <li>Hapus isi bawaan, tempel seluruh isi file <b>backup-email.gs</b>, lalu simpan.</li>
+                    <li><b>Deploy → Deployment baru → Aplikasi web</b>. Jalankan sebagai: <b>Saya</b>. Yang memiliki akses: <b>Siapa saja</b>. Setujui izin yang diminta.</li>
+                    <li>Salin <b>URL aplikasi web</b> (berakhiran /exec), tempel di kolom di atas, simpan, lalu klik <b>Kirim sekarang</b>.</li>
+                  </ol>
+                  <p class="mt-1.5">Jangan membagikan URL itu. Cadangan juga disalin ke folder Google Drive “Cadangan Cycle Time”. Pengaturan ini tersimpan per perangkat/browser.</p>
+                </details>
+              </section>
+            </div>
+          </div>`;
+        document.body.appendChild(m);
+        const $b = (id) => document.getElementById(id);
+        $b("bk-close").addEventListener("click", closeBackupModal);
+        m.addEventListener("click", (e) => { if (e.target === m) closeBackupModal(); });
+        $b("bk-download").addEventListener("click", () => { downloadBackup(); refreshBackupModal(); showToast("Cadangan diunduh. Simpan file ini di tempat aman.", "success"); });
+        $b("bk-restore").addEventListener("click", () => $b("bk-file").click());
+        $b("bk-file").addEventListener("change", (e) => {
+          const f = e.target.files && e.target.files[0]; e.target.value = "";
+          if (!f) return;
+          const r = new FileReader();
+          r.onload = () => { let obj = null; try { obj = JSON.parse(String(r.result)); } catch (err) {} if (restoreFromBackup(obj)) closeBackupModal(); };
+          r.readAsText(f);
+        });
+        const saveCfgFromUi = () => { const c = backupCfg(); c.url = ($b("bk-url").value || "").trim(); c.auto = $b("bk-auto").checked; saveBackupCfg(c); return c; };
+        $b("bk-save").addEventListener("click", () => { saveCfgFromUi(); showToast("Pengaturan cadangan email disimpan.", "success"); refreshBackupModal(); });
+        $b("bk-send").addEventListener("click", async () => { saveCfgFromUi(); $b("bk-send").disabled = true; await sendBackupEmail(true); $b("bk-send").disabled = false; refreshBackupModal(); });
+        return m;
+      }
+      function refreshBackupModal() {
+        const c = backupCfg(), $b = (id) => document.getElementById(id);
+        $b("bk-sum").textContent = "Data saat ini: " + backupSummary(buildBackup());
+        $b("bk-url").value = c.url; $b("bk-auto").checked = c.auto;
+        $b("bk-dl-last").textContent = c.lastDownloadAt ? "Terakhir diunduh: " + new Date(c.lastDownloadAt).toLocaleString("id-ID") : "Belum pernah diunduh dari perangkat ini.";
+        $b("bk-em-last").textContent = c.lastEmailAt ? "Terakhir terkirim ke email: " + new Date(c.lastEmailAt).toLocaleString("id-ID") : "Belum pernah terkirim dari perangkat ini.";
+        $b("bk-restore").disabled = !canManageMaster();
+        $b("bk-restore").title = canManageMaster() ? "" : "Hanya admin";
+      }
+      function openBackupModal() { const m = ensureBackupModal(); refreshBackupModal(); m.classList.remove("hidden"); }
+      function closeBackupModal() { const m = document.getElementById("backup-modal"); if (m) m.classList.add("hidden"); }
+
       window.openDocModal = openDocModal;
+      window.openBackupModal = openBackupModal;
       window.enableValidasi = enableValidasi;
       window.openExtraModal = openExtraModal;
       window.closeExtraModal = closeExtraModal;
@@ -4972,6 +5129,8 @@
       local:      ["bg-slate-400", "Mode lokal"]
     };
     let currentState = "connecting";
+    window.__ctSync = window.__ctSync || {};
+    window.__ctSync.getSyncState = () => currentState;
     function setStatus(kind) {
       currentState = kind;
       const d = ui.dot(), t = ui.text();
