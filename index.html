@@ -4428,26 +4428,51 @@
           const res = await fetch(c.url, { method: "POST", body: JSON.stringify({ app: "cycle-time-backup", force: !!force, summary: backupSummary(b), backup: b }) });
           const j = await res.json();
           if (!j || !j.ok) throw new Error((j && j.error) || "respons tidak dikenal");
-          const c2 = backupCfg(); c2.lastEmailAt = Date.now(); saveBackupCfg(c2);
+          const now = Date.now();
+          const c2 = backupCfg(); c2.lastEmailAt = now; saveBackupCfg(c2);
+          if (window.__ctSync && window.__ctSync.setBackupSent) window.__ctSync.setBackupSent(now);
           if (force) showToast(j.skipped ? "Cadangan baru saja dikirim; tidak dikirim ulang." : "Cadangan terkirim ke email.", "success");
           return true;
         } catch (e) {
-          showToast("Gagal mengirim cadangan ke email: " + (e && e.message ? e.message : e), "error");
+          const msg = "Gagal mengirim cadangan ke email: " + (e && e.message ? e.message : e);
+          if (force || !autoFailToasted) showToast(msg, "error");
+          if (!force) autoFailToasted = true;
+          console.warn(msg);
           return false;
         }
       }
-      let backupBusy = false;
+      let backupBusy = false, autoFailToasted = false;
+      const BACKUP_EVERY_MS = 20 * 3600 * 1000;
       async function autoBackupCheck() {
         const c = backupCfg();
         if (!c.auto || !c.url || backupBusy || !navigator.onLine) return;
-        if (Date.now() - c.lastEmailAt < 20 * 3600 * 1000) return;
-        const st = window.__ctSync && window.__ctSync.getSyncState ? window.__ctSync.getSyncState() : "";
-        if (st !== "synced") return;   // jangan mencadangkan data yang belum selaras dengan cloud
+        const sy = window.__ctSync;
+        if (!sy || !sy.claimBackupSlot || !sy.getSyncState || sy.getSyncState() !== "synced") return;   // jangan mencadangkan data yang belum selaras dengan cloud
+        if (Date.now() - c.lastEmailAt < BACKUP_EVERY_MS) return;
         backupBusy = true;
-        try { await sendBackupEmail(false); } finally { backupBusy = false; }
+        try {
+          const prev = await sy.claimBackupSlot(BACKUP_EVERY_MS);   // atomik: hanya satu perangkat yang lolos
+          if (prev < 0) return;
+          const ok = await sendBackupEmail(false);
+          if (!ok && sy.setBackupSent) sy.setBackupSent(prev);     // gagal: kembalikan agar bisa dicoba lagi
+        } finally { backupBusy = false; }
       }
       setTimeout(autoBackupCheck, 30000);
       setInterval(autoBackupCheck, 3600000);
+
+      // Pengaturan bersama dari cloud (url, auto, lastEmailAt)
+      function applyRemoteBackupCfg(d) {
+        const c = backupCfg();
+        if (!d) {
+          // Belum ada di cloud: naikkan pengaturan lokal lama (jika ada) sebagai migrasi
+          if (c.url && window.__ctSync && window.__ctSync.onBackupCfgSaved) window.__ctSync.onBackupCfgSaved({ url: c.url, auto: c.auto });
+          return;
+        }
+        c.url = d.url || ""; c.auto = !!d.auto; c.lastEmailAt = Number(d.lastEmailAt) || 0;
+        saveBackupCfg(c);
+        const m = document.getElementById("backup-modal");
+        if (m && !m.classList.contains("hidden")) refreshBackupModal();
+      }
 
       function ensureBackupModal() {
         let m = document.getElementById("backup-modal");
@@ -4473,9 +4498,10 @@
               </section>
               <section class="flex flex-col gap-2 border-t border-slate-200 pt-4">
                 <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">2. Kirim otomatis ke email</h3>
+                <p class="text-[11px] text-slate-500 -mt-1">Pengaturan ini <b>dibagikan ke semua perangkat</b>. Perangkat mana pun yang membuka aplikasi dapat memicu cadangan; hanya satu email per hari. Hanya admin yang dapat mengubahnya.</p>
                 <label for="bk-url" class="text-xs font-semibold text-slate-700">URL Web App Google Apps Script</label>
                 <input type="url" id="bk-url" placeholder="https://script.google.com/macros/s/…/exec" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer"><input type="checkbox" id="bk-auto" class="rounded border-slate-300" /> Kirim otomatis setiap hari (saat aplikasi dibuka di perangkat ini dan sudah tersinkron)</label>
+                <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer"><input type="checkbox" id="bk-auto" class="rounded border-slate-300" /> Kirim otomatis setiap hari (saat aplikasi dibuka dan sudah tersinkron)</label>
                 <div class="flex flex-wrap items-center gap-2">
                   <button type="button" id="bk-save" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-white hover:bg-slate-900">Simpan pengaturan</button>
                   <button type="button" id="bk-send" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-slate-300 hover:bg-slate-50">Kirim sekarang (tes)</button>
@@ -4488,7 +4514,7 @@
                     <li><b>Deploy → Deployment baru → Aplikasi web</b>. Jalankan sebagai: <b>Saya</b>. Yang memiliki akses: <b>Siapa saja</b>. Setujui izin yang diminta.</li>
                     <li>Salin <b>URL aplikasi web</b> (berakhiran /exec), tempel di kolom di atas, simpan, lalu klik <b>Kirim sekarang</b>.</li>
                   </ol>
-                  <p class="mt-1.5">Jangan membagikan URL itu. Cadangan juga disalin ke folder Google Drive “Cadangan Cycle Time”. Pengaturan ini tersimpan per perangkat/browser.</p>
+                  <p class="mt-1.5">Jangan membagikan URL itu. Cadangan juga disalin ke folder Google Drive “Cadangan Cycle Time”.</p>
                 </details>
               </section>
             </div>
@@ -4506,8 +4532,18 @@
           r.onload = () => { let obj = null; try { obj = JSON.parse(String(r.result)); } catch (err) {} if (restoreFromBackup(obj)) closeBackupModal(); };
           r.readAsText(f);
         });
-        const saveCfgFromUi = () => { const c = backupCfg(); c.url = ($b("bk-url").value || "").trim(); c.auto = $b("bk-auto").checked; saveBackupCfg(c); return c; };
-        $b("bk-save").addEventListener("click", () => { saveCfgFromUi(); showToast("Pengaturan cadangan email disimpan.", "success"); refreshBackupModal(); });
+        const saveCfgFromUi = () => {
+          if (!canManageMaster()) return backupCfg();
+          const c = backupCfg(); c.url = ($b("bk-url").value || "").trim(); c.auto = $b("bk-auto").checked; saveBackupCfg(c);
+          if (window.__ctSync && window.__ctSync.onBackupCfgSaved) window.__ctSync.onBackupCfgSaved({ url: c.url, auto: c.auto });
+          return c;
+        };
+        $b("bk-save").addEventListener("click", () => {
+          saveCfgFromUi();
+          const cloud = Boolean(window.__ctSync && window.__ctSync.onBackupCfgSaved);
+          showToast(cloud ? "Pengaturan cadangan disimpan dan berlaku di semua perangkat." : "Belum tersinkron ke cloud — pengaturan hanya tersimpan di perangkat ini.", cloud ? "success" : "error");
+          refreshBackupModal();
+        });
         $b("bk-send").addEventListener("click", async () => { saveCfgFromUi(); $b("bk-send").disabled = true; await sendBackupEmail(true); $b("bk-send").disabled = false; refreshBackupModal(); });
         return m;
       }
@@ -4516,15 +4552,18 @@
         $b("bk-sum").textContent = "Data saat ini: " + backupSummary(buildBackup());
         $b("bk-url").value = c.url; $b("bk-auto").checked = c.auto;
         $b("bk-dl-last").textContent = c.lastDownloadAt ? "Terakhir diunduh: " + new Date(c.lastDownloadAt).toLocaleString("id-ID") : "Belum pernah diunduh dari perangkat ini.";
-        $b("bk-em-last").textContent = c.lastEmailAt ? "Terakhir terkirim ke email: " + new Date(c.lastEmailAt).toLocaleString("id-ID") : "Belum pernah terkirim dari perangkat ini.";
-        $b("bk-restore").disabled = !canManageMaster();
-        $b("bk-restore").title = canManageMaster() ? "" : "Hanya admin";
+        $b("bk-em-last").textContent = c.lastEmailAt ? "Terakhir terkirim ke email (semua perangkat): " + new Date(c.lastEmailAt).toLocaleString("id-ID") : "Belum pernah terkirim.";
+        const adm = canManageMaster();
+        $b("bk-restore").disabled = !adm; $b("bk-restore").title = adm ? "" : "Hanya admin";
+        ["bk-url", "bk-auto", "bk-save"].forEach(id => { $b(id).disabled = !adm; });
       }
       function openBackupModal() { const m = ensureBackupModal(); refreshBackupModal(); m.classList.remove("hidden"); }
       function closeBackupModal() { const m = document.getElementById("backup-modal"); if (m) m.classList.add("hidden"); }
 
       window.openDocModal = openDocModal;
       window.openBackupModal = openBackupModal;
+      window.__ctSync = window.__ctSync || {};
+      window.__ctSync.applyRemoteBackupCfg = applyRemoteBackupCfg;
       window.enableValidasi = enableValidasi;
       window.openExtraModal = openExtraModal;
       window.closeExtraModal = closeExtraModal;
@@ -5163,7 +5202,7 @@
         return;
       }
       const { initializeFirestore, memoryLocalCache,
-              collection, doc, onSnapshot, writeBatch, setDoc, getDocFromServer, serverTimestamp, deleteField } = fs;
+              collection, doc, onSnapshot, writeBatch, setDoc, getDocFromServer, serverTimestamp, deleteField, runTransaction } = fs;
 
       let db;
       try {
@@ -5368,6 +5407,32 @@
           if (!snap.exists() || (snap.metadata && snap.metadata.hasPendingWrites)) return;
           try { bridge.applyRemoteKpiJust(snap.data().items || {}); } catch (e) {}
         }, (err) => console.warn("Justifikasi KPI tidak dapat dibaca:", err && err.code));
+      } catch (e) { console.warn(e); }
+
+      // Cadangan email (pengaturan BERSAMA semua perangkat): meta/backup_settings = { url, auto, lastEmailAt }
+      try {
+        const bkRef = doc(db, "workspaces", "main", "meta", "backup_settings");
+        bridge.onBackupCfgSaved = (cfg) => {
+          setDoc(bkRef, { url: cfg.url || "", auto: !!cfg.auto, updatedAt: serverTimestamp(), updatedBy: user.email || user.uid }, { merge: true })
+            .catch((err) => toast("Gagal menyimpan pengaturan cadangan ke cloud: " + (err.code || err.message), "error"));
+        };
+        // Klaim "slot harian" secara atomik agar dua perangkat tidak mengirim bersamaan. Mengembalikan nilai lastEmailAt sebelumnya, atau -1 bila ditolak.
+        bridge.claimBackupSlot = async (maxAgeMs) => {
+          try {
+            return await runTransaction(db, async (tx) => {
+              const sn = await tx.get(bkRef);
+              const last = sn.exists() ? (Number(sn.data().lastEmailAt) || 0) : 0;
+              if (Date.now() - last < maxAgeMs) return -1;
+              tx.set(bkRef, { lastEmailAt: Date.now(), claimedBy: user.email || user.uid }, { merge: true });
+              return last;
+            });
+          } catch (e) { return -1; }
+        };
+        bridge.setBackupSent = (ts) => { setDoc(bkRef, { lastEmailAt: ts }, { merge: true }).catch(() => {}); };
+        onSnapshot(bkRef, (snap) => {
+          if (snap.exists() && snap.metadata && snap.metadata.hasPendingWrites) return;
+          try { bridge.applyRemoteBackupCfg(snap.exists() ? snap.data() : null); } catch (e) {}
+        }, (err) => console.warn("Pengaturan cadangan tidak dapat dibaca:", err && err.code));
       } catch (e) { console.warn(e); }
 
       // Baca-saja: perbaikan dari aplikasi BRFT (tidak memengaruhi status sinkronisasi bila aturan belum dibuka)
