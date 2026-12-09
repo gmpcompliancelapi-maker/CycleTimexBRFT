@@ -194,7 +194,7 @@
         <!-- Batch Validasi (opsional, hanya dilacak) -->
         <label class="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer bg-violet-50/70 border border-violet-200 rounded-xl px-3 py-2.5">
           <input type="checkbox" id="inc-validasi" class="mt-0.5 rounded border-violet-300 text-violet-600 focus:ring-violet-500" />
-          <span><strong class="text-violet-900">Batch Validasi</strong> — tambahkan dokumen <em>QC Validasi</em> &amp; <em>Laporan Interim</em>. Hanya dilacak, tidak memengaruhi cycle time, KPI, maupun status Ready DPJ.</span>
+          <span><strong class="text-violet-900">Batch Validasi</strong> — <em>QC Validasi</em> selalu ikut bersama QC (poin KPI tambahan saat QC diperiksa) dan <em>Laporan Interim</em> dilacak. Tidak memengaruhi cycle time maupun status Ready DPJ.</span>
         </label>
 
         <!-- Optional Note -->
@@ -391,7 +391,7 @@
             </div>
             <div class="sm:col-span-3 min-w-0">
               <label for="mp-owner" class="block text-xs font-bold text-slate-700 mb-1">Pemilik Produk</label>
-              <input type="text" id="mp-owner" list="mp-owner-list" placeholder="Contoh: PT.LAPI / PT.SIMEX" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl uppercase placeholder:normal-case focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-600" />
+              <input type="text" id="mp-owner" oninput="onMpOwnerInput()" list="mp-owner-list" placeholder="Contoh: PT.LAPI / PT.SIMEX" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl uppercase placeholder:normal-case focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-600" />
               <datalist id="mp-owner-list"><option value="PT.LAPI"><option value="PT.SIMEX"><option value="PT.PYRIDAM"><option value="PT.LANDSON"></datalist>
             </div>
           </div>
@@ -400,6 +400,11 @@
             <span class="block text-xs font-bold text-slate-700 mb-1.5">Default Dokumen Wajib (Saat Produk Terdeteksi)</span>
             <div id="mp-default-docs" class="flex flex-wrap gap-2"></div>
           </div>
+
+          <label class="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer bg-orange-50/70 border border-orange-200 rounded-xl px-3 py-2.5">
+            <input type="checkbox" id="mp-copybr" onchange="onMpCopyTouched()" class="mt-0.5 rounded border-orange-300 text-orange-600 focus:ring-orange-500" />
+            <span><strong class="text-orange-900">Wajib salinan Bets Record (Copy BR)</strong> — dikerjakan <em>setelah Released</em>: disalin Pelaksana, lalu diperiksa OFC/SPV. Umumnya untuk produk milik PT lain (otomatis tercentang bila pemilik bukan PT.LAPI saat menambah produk baru; bisa diubah).</span>
+          </label>
 
           <div class="flex justify-end gap-2 pt-1">
             <button type="submit" id="mp-submit-btn" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 transition">Simpan Produk</button>
@@ -600,6 +605,7 @@
     <nav class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-1 -mb-px" aria-label="Tampilan">
       <a href="#input" data-nav="input" class="px-3.5 py-2 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300 transition">Input Dokumen</a>
       <a href="#analisa" data-nav="analisa" class="px-3.5 py-2 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300 transition">Analisa</a>
+      <a href="#copybr" data-nav="copybr" class="px-3.5 py-2 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300 transition">Copy BR <span data-copybr-count class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[10px] font-extrabold"></span></a>
       <a href="#kpi" data-nav="kpi" class="px-3.5 py-2 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300 transition">KPI Pelaksana</a>
     </nav>
   </header>
@@ -691,6 +697,7 @@
               <option value="In Progress">In Progress (Parsial / Cek)</option>
               <option value="Ready for DPJ">Ready for DPJ</option>
               <option value="Released">Released (DPJ Tersimpan)</option>
+              <option value="COPYBR">Copy BR belum selesai</option>
             </select>
           </div>
           <div>
@@ -825,6 +832,42 @@
     </section>
 
       </div>
+    <div data-view="copybr" class="hidden flex flex-col gap-5">
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4"><div class="text-[11px] font-bold uppercase tracking-wider text-orange-700">Belum disalin</div><div id="cbv-n-todo" class="text-2xl font-extrabold text-slate-900">0</div><div class="text-xs text-slate-500">Released, menunggu Pelaksana</div></div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4"><div class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Menunggu diperiksa</div><div id="cbv-n-copied" class="text-2xl font-extrabold text-slate-900">0</div><div class="text-xs text-slate-500">Sudah disalin, menunggu OFC/SPV</div></div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4"><div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Selesai</div><div id="cbv-n-done" class="text-2xl font-extrabold text-slate-900">0</div><div class="text-xs text-slate-500">Disalin &amp; diperiksa</div></div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4"><div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Menunggu Release</div><div id="cbv-n-wait" class="text-2xl font-extrabold text-slate-900">0</div><div class="text-xs text-slate-500">Belum bisa disalin</div></div>
+      </section>
+      <section class="bg-white border border-slate-200 rounded-2xl shadow-xs">
+        <div class="px-4 sm:px-5 pt-4 flex flex-wrap items-end justify-between gap-3">
+          <div><h2 class="text-sm font-bold text-slate-900">Daftar Copy Bets Record</h2><p class="text-xs text-slate-500">Batch produk yang wajib salinan BR. Pelaksana menyalin, lalu OFC/SPV memeriksa — dikerjakan setelah Released.</p></div>
+          <button type="button" onclick="cbvExportCsv()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition">Ekspor (CSV)</button>
+        </div>
+        <div class="px-4 sm:px-5 py-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <input type="text" id="cbv-search" oninput="renderCopyBRView()" placeholder="Cari No. Bets, produk, atau pemilik…" class="px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20" />
+          <select id="cbv-status" onchange="renderCopyBRView()" class="px-3 py-2 text-xs font-medium bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none">
+            <option value="OPEN">Belum selesai (disalin &amp; diperiksa)</option>
+            <option value="ALL">Semua</option>
+            <option value="TODO">Belum disalin</option>
+            <option value="COPIED">Menunggu diperiksa</option>
+            <option value="DONE">Selesai</option>
+            <option value="WAIT">Menunggu Release</option>
+          </select>
+          <select id="cbv-owner" onchange="renderCopyBRView()" class="px-3 py-2 text-xs font-medium bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none"><option value="">Semua pemilik</option></select>
+        </div>
+        <div class="overflow-x-auto border-t border-slate-200">
+          <table class="w-full text-xs">
+            <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px]"><tr>
+              <th class="py-2 px-4 text-left">No. Bets &amp; Produk</th><th class="py-2 px-3 text-left">Pemilik</th><th class="py-2 px-3 text-left">Released</th>
+              <th class="py-2 px-3 text-left">Disalin (Pelaksana)</th><th class="py-2 px-3 text-left">Diperiksa (OFC/SPV)</th><th class="py-2 px-3 text-left">Status</th><th class="py-2 px-3 text-right">Aksi</th>
+            </tr></thead>
+            <tbody id="cbv-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+        <p id="cbv-foot" class="px-4 sm:px-5 py-2.5 text-[11px] text-slate-500"></p>
+      </section>
+    </div>
     <div data-view="kpi" class="hidden space-y-5">
 
 
@@ -895,8 +938,8 @@
       let activeDateStr = getSystemTodayStr();
 
       /* Tampilan: Input | Analisa | KPI (lewat #hash). Hanya tampilan aktif yang dirender. */
-      const VIEWS = ["input", "analisa", "kpi"];
-      const VIEW_TITLES = { input: "Input Dokumen", analisa: "Analisa", kpi: "KPI Pelaksana" };
+      const VIEWS = ["input", "analisa", "copybr", "kpi"];
+      const VIEW_TITLES = { input: "Input Dokumen", analisa: "Analisa", copybr: "Daftar Copy BR", kpi: "KPI Pelaksana" };
       let currentView = "input";
       function viewFromHash() {
         const h = String(location.hash || "").replace(/^#/, "");
@@ -1243,6 +1286,12 @@
       }
       function saveKpiJustLocal() { try { window.localStorage.setItem(KPI_JUST_KEY, JSON.stringify(kpiJust)); } catch (e) {} }
 
+      // Baris nilai KPI di Master: 5 dokumen + "VQC" (tambahan poin saat QC diperiksa pada batch validasi)
+      const KPI_ROWS = DOC_LIST.concat([
+        { code: "VQC", label: "QC Validasi — poin tambahan saat QC batch validasi diperiksa" },
+        { code: "LI", label: "Laporan Interim (batch validasi) — poin saat First Check" }
+      ]);
+
       // Mengembalikan angka, atau null bila belum diatur
       function getKpiPoint(code, line) {
         const row = kpiPoints && kpiPoints[code];
@@ -1257,7 +1306,7 @@
         const tbody = document.getElementById("kpi-tbody");
         if (!tbody) return;
         const manage = canManageMaster();
-        tbody.innerHTML = DOC_LIST.map(def => {
+        tbody.innerHTML = KPI_ROWS.map(def => {
           const cell = (line) => {
             const v = getKpiPoint(def.code, line);
             return `<input type="number" min="0" step="0.5" id="kpi-${def.code}-${line}" value="${v === null ? "" : v}" ${manage ? "" : "disabled"} placeholder="—" class="w-24 px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/25 disabled:bg-slate-100" />`;
@@ -1282,7 +1331,7 @@
         if (badOff) { showToast("Tanggal libur tidak valid: " + badOff + " (format YYYY-MM-DD, satu per baris).", "error"); return; }
         const newSettings = normalizeKpiSettings({ dailyTarget: tRaw === "" ? null : Number(tRaw), offDates: offTokens });
         const next = {};
-        DOC_LIST.forEach(def => {
+        KPI_ROWS.forEach(def => {
           next[def.code] = {};
           [1, 2].forEach(line => {
             const raw = document.getElementById(`kpi-${def.code}-${line}`).value;
@@ -1291,11 +1340,12 @@
         });
         kpiPoints = next;
         persistKpiPoints();
+        const filled = fillMissingKpiStamps();
         kpiSettings = newSettings;
         try { window.localStorage.setItem(KPI_SET_KEY, JSON.stringify(kpiSettings)); } catch (e) {}
         if (window.__ctSync && window.__ctSync.onKpiSettingsSaved) window.__ctSync.onKpiSettingsSaved(cloneObj(kpiSettings));
         window.dispatchEvent(new Event("ct:data"));
-        showToast("Nilai KPI & target harian disimpan. Nilai dokumen berlaku untuk First Check berikutnya.", "success");
+        showToast("Nilai KPI & target harian disimpan." + (filled ? " Dokumen yang sebelumnya belum bernilai ikut dihitung." : " Nilai berlaku untuk First Check berikutnya."), "success");
       }
 
       // Produk milik batch: lewat kode AA pada No. Bets (AABBC), atau lewat kesamaan nama produk
@@ -1335,6 +1385,54 @@
             changed = true;
           }
         });
+        // QC pada batch validasi: poin tambahan "QC Validasi" dikunci bersama poin QC
+        const qc = batch.docs.QC;
+        if (qc && qc.required && qc.firstCheckTime && qc.firstPic && qc.kpiLine !== undefined) {
+          if (batch.validasi) {
+            if (qc.kpiExtraPoints === undefined) { qc.kpiExtraPoints = qc.kpiLine ? getKpiPoint("VQC", qc.kpiLine) : null; changed = true; }
+          } else if (qc.kpiExtraPoints !== undefined) { delete qc.kpiExtraPoints; changed = true; }
+        }
+        // Laporan Interim (batch validasi): poin dikunci saat First Check, sama seperti dokumen lain
+        const li = batch.extras && batch.extras.LI;
+        if (li) {
+          if (batch.validasi && !li.na && li.firstCheckTime && li.firstPic) {
+            if (li.kpiLine === undefined) { li.kpiLine = line; li.kpiPoints = line ? getKpiPoint("LI", line) : null; li.kpiStampedAt = new Date().toISOString(); changed = true; }
+          } else if (li.kpiLine !== undefined && !li.firstCheckTime) { delete li.kpiLine; delete li.kpiPoints; delete li.kpiStampedAt; changed = true; }
+        }
+        return changed;
+      }
+
+      // Dokumen yang First Check-nya sudah dikunci tetapi nilainya masih kosong (nilai Master baru diisi belakangan,
+      // atau Line produk baru diatur) diisi dari Master saat ini. Nilai yang sudah terkunci tidak diubah.
+      function fillMissingKpiStamps() {
+        let changed = false;
+        batches.forEach(b => {
+          if (!b || !b.docs) return;
+          DOC_LIST.forEach(def => {
+            const d = b.docs[def.code];
+            if (!d || !d.required || !d.firstCheckTime || !d.firstPic || d.kpiLine === undefined) return;
+            const line = d.kpiLine || kpiLineForBatch(b);
+            if (!line) return;
+            if (!d.kpiLine) { d.kpiLine = line; changed = true; }
+            if (d.kpiPoints === null || d.kpiPoints === undefined) {
+              const v = getKpiPoint(def.code, line);
+              if (v !== null) { d.kpiPoints = v; changed = true; }
+            }
+            if (def.code === "QC" && b.validasi && (d.kpiExtraPoints === null || d.kpiExtraPoints === undefined)) {
+              const v = getKpiPoint("VQC", line);
+              if (v !== null || d.kpiExtraPoints === undefined) { d.kpiExtraPoints = v; changed = true; }
+            }
+          });
+          const li = b.validasi && b.extras && b.extras.LI;
+          if (li && !li.na && li.firstCheckTime && li.firstPic && li.kpiLine !== undefined) {
+            const line = li.kpiLine || kpiLineForBatch(b);
+            if (line) {
+              if (!li.kpiLine) { li.kpiLine = line; changed = true; }
+              if (li.kpiPoints === null || li.kpiPoints === undefined) { const v = getKpiPoint("LI", line); if (v !== null) { li.kpiPoints = v; changed = true; } }
+            }
+          }
+        });
+        if (changed) saveBatches();
         return changed;
       }
 
@@ -2064,11 +2162,15 @@
 
         const countEl = document.getElementById("tab-today-count");
         if (countEl) countEl.textContent = String(todayItems.length);
+        const cbN = batches.filter(b => copyBROutstanding(b)).length;
+        const copyChip = cbN ? `<button type="button" onclick="filterCopyBR()" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-800 hover:bg-orange-200" title="Klik untuk memfilter di Matriks">${cbN} Copy BR belum selesai</button>` : "";
+        { const sel = document.getElementById("filter-status"); const o = sel && Array.from(sel.options).find(x => x.value === "COPYBR"); if (o) o.textContent = "Copy BR belum selesai (" + cbN + ")"; }
         if (badgesWrap) {
           badgesWrap.innerHTML = `
             <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800">${readyCount} Siap Save DPJ</span>
             <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">${progressCount} Proses Check</span>
-            ${releasedCount > 0 ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800">${releasedCount} Released</span>` : ""}`;
+            ${releasedCount > 0 ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800">${releasedCount} Released</span>` : ""}
+            ${copyChip}`;
         }
 
         const btnExp = document.getElementById("btn-expand-today");
@@ -2287,16 +2389,17 @@
       // Kelompok pil dokumen (PPI, QC, MC, + tambahan validasi / REPACK) — dipakai Matriks dan Lengkap Hari Ini
       function docCellsHtml(batch, ev) {
         if (batch.repack) {
-          return `<div class="inline-flex items-center gap-1 p-1 rounded-xl bg-violet-50/70 border border-violet-200">${renderDocPillHtml(batch, { ...DOC_LIST.find(x => x.code === "KS"), short: "PPI Repack" }, ev)}</div>`;
+          return `<div class="inline-flex items-center gap-1 p-1 rounded-xl bg-violet-50/70 border border-violet-200">${renderDocPillHtml(batch, { ...DOC_LIST.find(x => x.code === "KS"), short: "PPI Repack" }, ev)}</div>${copyBRPillHtml(batch, ev)}`;
         }
         const ppi = ["PP", "KP", "KS"].map(code => renderDocPillHtml(batch, DOC_LIST.find(x => x.code === code), ev)).join("");
         return `<div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-50 border border-slate-200">
                     <span class="text-[10px] font-extrabold text-slate-500 px-1">PPI</span>
                     ${ppi}
                   </div>
-                  ${renderDocPillHtml(batch, DOC_LIST.find(x => x.code === "QC"), ev)}
+                  ${renderDocPillHtml(batch, { ...DOC_LIST.find(x => x.code === "QC"), short: batch.validasi ? "QC·VAL" : undefined }, ev)}
                   ${renderDocPillHtml(batch, DOC_LIST.find(x => x.code === "MC"), ev)}
-                  ${extraPillsHtml(batch)}`;
+                  ${extraPillsHtml(batch)}
+                  ${copyBRPillHtml(batch, ev)}`;
       }
 
       function renderDocPillHtml(batch, docDef, ev) {
@@ -2438,7 +2541,9 @@
           const matchText = !q || b.id.toLowerCase().includes(q) || String(b.batchNo || "").toLowerCase().includes(q) || b.batchName.toLowerCase().includes(q);
 
           let matchStatus = true;
-          if (stFilter === "TODAY_COMPLETE") {
+          if (stFilter === "COPYBR") {
+            matchStatus = copyBROutstanding(b);
+          } else if (stFilter === "TODAY_COMPLETE") {
             matchStatus = ev.isTodayComplete;
           } else if (stFilter !== "ALL") {
             matchStatus = ev.statusLabel === stFilter;
@@ -2461,7 +2566,10 @@
           renderMatrixTable(getFilteredBatches());
         } else if (currentView === "analisa") {
           renderKpisAndCharts(batches);   // analisa selalu memakai seluruh batch
+        } else if (currentView === "copybr") {
+          renderCopyBRView();
         }
+        updateCopyBRNavCount();
         window.dispatchEvent(new Event("ct:data"));
       }
 
@@ -2979,6 +3087,13 @@
           });
 
           if (validasiChecked) newBatch.validasi = true;
+          {
+            const presetSel = document.getElementById("inc-product-preset");
+            const prod = det.matchedProduct
+              || (presetSel && presetSel.value ? masterProducts.find(p => p.id === presetSel.value) : null)
+              || masterProducts.find(p => String(p.name || "").trim().toUpperCase() === newName.toUpperCase()) || null;
+            if (prod && prod.copyBR) newBatch.copyBR = emptyCopyBR();
+          }
           batches.unshift(newBatch);
           saveBatches();
           closeIncomingModal();
@@ -3838,6 +3953,8 @@
         document.getElementById("mp-line").value = "";
         document.getElementById("mp-owner").value = "";
         document.getElementById("mp-name").value = "";
+        mpCopyTouched = false;
+        { const cb = document.getElementById("mp-copybr"); if (cb) cb.checked = false; }
         document.getElementById("mp-submit-btn").textContent = "Simpan Produk";
         renderMasterDefaultDocCheckboxes();
       }
@@ -3875,6 +3992,7 @@
         document.getElementById("mp-line").value = prod.line ? String(prod.line) : "";
         document.getElementById("mp-owner").value = prod.owner || "";
         document.getElementById("mp-name").value = prod.name || "";
+        { const cb = document.getElementById("mp-copybr"); if (cb) cb.checked = !!prod.copyBR; }
         document.getElementById("mp-submit-btn").textContent = "Perbarui Produk";
         renderMasterDefaultDocCheckboxes();
       }
@@ -4126,6 +4244,7 @@
         const otherCode = (document.getElementById("mp-other-code").value || "").trim().toUpperCase();
         const lineVal = Number(document.getElementById("mp-line").value) || "";
         const ownerVal = (document.getElementById("mp-owner").value || "").trim().toUpperCase();
+        const copyBRVal = !!(document.getElementById("mp-copybr") && document.getElementById("mp-copybr").checked);
 
         if (!name) {
           showToast("Nama Produk wajib diisi.", "error");
@@ -4152,6 +4271,7 @@
             if (otherCode) masterProducts[idx].otherCode = otherCode;
             if (lineVal) masterProducts[idx].line = lineVal;
             if (ownerVal) masterProducts[idx].owner = ownerVal;
+            if (copyBRVal) masterProducts[idx].copyBR = true;
           }
           showToast(`Master produk "${name}" diperbarui.`, "success");
         } else {
@@ -4164,11 +4284,13 @@
           if (otherCode) newProd.otherCode = otherCode;
           if (lineVal) newProd.line = lineVal;
           if (ownerVal) newProd.owner = ownerVal;
+          if (copyBRVal) newProd.copyBR = true;
           masterProducts.unshift(newProd);
           showToast(`Produk "${name}" ditambahkan ke Master Produk.`, "success");
         }
 
         saveProducts();
+        fillMissingKpiStamps();
         resetMasterProductForm();
         renderMasterProductTable();
         renderIncomingDocChoices();
@@ -4216,7 +4338,7 @@
           return `
             <tr class="hover:bg-slate-50 align-middle">
               <td class="py-2 px-3 whitespace-nowrap">${aaBadge}</td>
-              <td class="py-2 px-3 font-semibold text-slate-900 text-[12px] leading-snug">${escapeHtml(p.name)}</td>
+              <td class="py-2 px-3 font-semibold text-slate-900 text-[12px] leading-snug">${escapeHtml(p.name)}${p.copyBR ? ` <span class="ml-1 px-1.5 py-0.5 rounded bg-orange-100 text-orange-800 text-[9px] font-extrabold align-middle" title="Wajib salinan Bets Record setelah Released">COPY BR</span>` : ""}</td>
               <td class="py-2 px-3 whitespace-nowrap">${lineCell}</td>
               <td class="py-2 px-3 whitespace-nowrap">${ownerCell}</td>
               <td class="py-2 px-3"><div class="flex flex-nowrap gap-1">${docsBadges}</div></td>
@@ -4282,25 +4404,26 @@
          Data: batch.validasi (boolean) + batch.extras[kode] = { receiveTime, doneTime, na, note }
          Dokumen opsional baru cukup ditambah ke EXTRA_DOC_LIST.
          ===================================================================== */
+      // QC Validasi selalu ikut bersama QC biasa (tidak dilacak terpisah; hanya menambah poin KPI saat QC diperiksa).
       const EXTRA_DOC_LIST = [
-        { code: "VQC", label: "QC Validasi" },
         { code: "LI", label: "Laporan Interim" }
       ];
 
       function getExtra(batch, code) {
         const x = batch && batch.extras && batch.extras[code];
-        return { receiveTime: "", doneTime: "", na: false, note: "", ...(x || {}) };
+        return { receiveTime: "", firstCheckTime: "", firstPic: "", secondCheckTime: "", secondPic: "", doneTime: "", na: false, note: "", ...(x || {}) };
       }
       function extraStatus(x) {
         if (x.na) return "NA";
-        if (x.doneTime) return "DONE";
+        if (x.secondCheckTime || x.doneTime) return "DONE";
+        if (x.firstCheckTime) return "FIRST";
         if (x.receiveTime) return "IN";
         return "NONE";
       }
 
       function extraPillsHtml(batch) {
         if (!batch.validasi) {
-          return `<button type="button" title="Tandai sebagai batch validasi (menambah QC Validasi &amp; Laporan Interim, hanya dilacak)" onclick="enableValidasi('${escapeHtml(batch.id)}')" class="px-2 py-0.5 rounded-lg border border-dashed border-slate-300 text-[10px] font-semibold text-slate-400 hover:border-violet-400 hover:text-violet-700 transition">+ Validasi</button>`;
+          return `<button type="button" title="Tandai sebagai batch validasi (QC Validasi ikut QC dengan poin KPI tambahan; Laporan Interim dilacak)" onclick="enableValidasi('${escapeHtml(batch.id)}')" class="px-2 py-0.5 rounded-lg border border-dashed border-slate-300 text-[10px] font-semibold text-slate-400 hover:border-violet-400 hover:text-violet-700 transition">+ Validasi</button>`;
         }
         const pills = EXTRA_DOC_LIST.map(def => {
           const x = getExtra(batch, def.code);
@@ -4308,8 +4431,9 @@
           let cls = "border border-dashed border-violet-300 bg-white text-violet-600 hover:bg-violet-50", txt = "Belum";
           let tip = `${def.label}: belum masuk`;
           if (st === "NA") { cls = "bg-slate-100 text-slate-400 border border-slate-200 line-through"; txt = "N/A"; tip = `${def.label}: tidak perlu`; }
-          else if (st === "DONE") { cls = "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"; txt = "✓"; tip = `${def.label}: selesai ${x.doneTime} (masuk ${x.receiveTime})`; }
-          else if (st === "IN") { cls = "bg-violet-100 text-violet-800 border border-violet-200 hover:bg-violet-200"; txt = "Masuk"; tip = `${def.label}: masuk ${x.receiveTime}, belum selesai`; }
+          else if (st === "DONE") { cls = "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"; txt = "✓"; tip = `${def.label}: masuk ${x.receiveTime}; 1st ${x.firstCheckTime || "—"} (${x.firstPic || "—"}); 2nd ${x.secondCheckTime || x.doneTime} (${x.secondPic || "—"})`; }
+          else if (st === "FIRST") { cls = "bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100"; txt = "1st"; tip = `${def.label}: 1st Check ${x.firstCheckTime} oleh ${x.firstPic} — menunggu 2nd Check`; }
+          else if (st === "IN") { cls = "bg-violet-100 text-violet-800 border border-violet-200 hover:bg-violet-200"; txt = "Masuk"; tip = `${def.label}: masuk ${x.receiveTime}, belum dicek`; }
           if (x.note) tip += ` — ${x.note}`;
           return `<button type="button" title="${escapeHtml(tip)}" onclick="openExtraModal('${escapeHtml(batch.id)}', '${def.code}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition ${cls}"><span>${def.code}</span><span class="opacity-85">${txt}</span></button>`;
         }).join("");
@@ -4320,8 +4444,9 @@
         const b = batches.find(x => x.id === batchId);
         if (!b) return;
         b.validasi = true;
+        stampKpiForBatch(b);
         saveBatches(); renderDashboard();
-        showToast(`Batch ${batchLabel(b)} ditandai validasi: QC Validasi & Laporan Interim ditambahkan (hanya dilacak).`, "success");
+        showToast(`Batch ${batchLabel(b)} ditandai validasi: QC Validasi ikut bersama QC (poin KPI tambahan); Laporan Interim dilacak.`, "success");
       }
 
       let extraEditing = null;   // { batchId, code }
@@ -4331,27 +4456,29 @@
         m = document.createElement("div");
         m.id = "extra-modal";
         m.className = "hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50";
+        const dateRow = (id, label) => `<div><div class="flex items-center justify-between mb-1"><label for="${id}" class="text-xs font-bold text-slate-700 uppercase tracking-wider">${label}</label><button type="button" onclick="extraFillToday('${id}')" class="text-xs font-semibold text-blue-700 hover:text-blue-900">Tanggal Berjalan</button></div><input type="date" id="${id}" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500" /></div>`;
         m.innerHTML = `
-          <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+          <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
             <div class="px-5 py-3.5 bg-violet-900 text-white">
               <div id="ex-title" class="text-sm font-extrabold"></div>
               <div id="ex-sub" class="text-xs text-violet-200"></div>
             </div>
             <div class="p-5 flex flex-col gap-3.5">
-              <div>
-                <div class="flex items-center justify-between mb-1"><label for="ex-receive" class="text-xs font-bold text-slate-700 uppercase tracking-wider">Tanggal Masuk</label><button type="button" onclick="extraFillToday('ex-receive')" class="text-xs font-semibold text-blue-700 hover:text-blue-900">Tanggal Berjalan</button></div>
-                <input type="date" id="ex-receive" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500" />
+              ${dateRow("ex-receive", "Tanggal Masuk")}
+              <div class="rounded-xl border border-slate-200 p-3 flex flex-col gap-2.5">
+                ${dateRow("ex-first", "1st Check — Tanggal")}
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Diperiksa oleh (Pelaksana)</label><div id="ex-first-wrap"></div></div>
               </div>
-              <div>
-                <div class="flex items-center justify-between mb-1"><label for="ex-done" class="text-xs font-bold text-slate-700 uppercase tracking-wider">Tanggal Selesai</label><button type="button" onclick="extraFillToday('ex-done')" class="text-xs font-semibold text-blue-700 hover:text-blue-900">Tanggal Berjalan</button></div>
-                <input type="date" id="ex-done" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500" />
+              <div class="rounded-xl border border-slate-200 p-3 flex flex-col gap-2.5">
+                ${dateRow("ex-second", "2nd Check — Tanggal")}
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Diperiksa oleh (SPV / Officer)</label><div id="ex-second-wrap"></div></div>
               </div>
               <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer"><input type="checkbox" id="ex-na" class="rounded border-slate-300" /> Tidak perlu (N/A) untuk batch ini</label>
               <div>
                 <label for="ex-note" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Catatan (opsional)</label>
                 <input type="text" id="ex-note" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500" />
               </div>
-              <p class="text-[11px] text-slate-500">Hanya dilacak — tidak memengaruhi cycle time, KPI, atau status Ready DPJ. Kosongkan kedua tanggal untuk status Belum.</p>
+              <p class="text-[11px] text-slate-500">Boleh masuk kapan saja, termasuk lama setelah Released: tidak menahan Save DPJ dan tidak memengaruhi cycle time. Poin KPI Pelaksana dihitung saat 1st Check (nilai “LI” di Master Data → Nilai KPI).</p>
             </div>
             <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
               <button type="button" onclick="removeValidasi()" class="text-xs font-semibold text-red-700 hover:text-red-900">Hapus tanda Validasi</button>
@@ -4374,7 +4501,10 @@
         document.getElementById("ex-title").textContent = `${def.code} — ${def.label}`;
         document.getElementById("ex-sub").textContent = `Batch ${batchLabel(b)} • ${b.productName || b.batchName || ""}`;
         document.getElementById("ex-receive").value = x.receiveTime || "";
-        document.getElementById("ex-done").value = x.doneTime || "";
+        document.getElementById("ex-first").value = x.firstCheckTime || "";
+        document.getElementById("ex-second").value = x.secondCheckTime || x.doneTime || "";
+        document.getElementById("ex-first-wrap").innerHTML = picField("ex-first-pic", "first", x.firstPic);
+        document.getElementById("ex-second-wrap").innerHTML = picField("ex-second-pic", "second", x.secondPic);
         document.getElementById("ex-na").checked = !!x.na;
         document.getElementById("ex-note").value = x.note || "";
         m.classList.remove("hidden");
@@ -4389,25 +4519,35 @@
         if (!extraEditing) return;
         const b = batches.find(x => x.id === extraEditing.batchId);
         if (!b) { closeExtraModal(); return; }
-        let receive = document.getElementById("ex-receive").value || "";
-        const done = document.getElementById("ex-done").value || "";
-        if (done && !receive) receive = done;
-        if (done && receive && done < receive) { showToast("Tanggal selesai tidak boleh sebelum tanggal masuk.", "error"); return; }
+        const g = id => (document.getElementById(id).value || "").trim();
+        let receive = g("ex-receive");
+        const first = g("ex-first"), fp = g("ex-first-pic"), second = g("ex-second"), sp = g("ex-second-pic");
+        const err = (m) => showToast(m, "error");
+        if (!!first !== !!fp) return err("Tanggal 1st Check dan nama pemeriksa harus diisi bersamaan.");
+        if (!!second !== !!sp) return err("Tanggal 2nd Check dan nama pemeriksa harus diisi bersamaan.");
+        if (second && !first) return err("2nd Check dilakukan setelah 1st Check.");
+        if (first && !receive) receive = first;
+        if (first && first < receive) return err("1st Check tidak boleh sebelum tanggal masuk.");
+        if (second && second < first) return err("2nd Check tidak boleh sebelum 1st Check.");
+        const prev = (b.extras && b.extras[extraEditing.code]) || {};
+        const rec = Object.assign({}, prev, {
+          receiveTime: receive, firstCheckTime: first, firstPic: fp, secondCheckTime: second, secondPic: sp,
+          na: document.getElementById("ex-na").checked, note: g("ex-note")
+        });
+        delete rec.doneTime;
         b.extras = b.extras || {};
-        b.extras[extraEditing.code] = {
-          receiveTime: receive, doneTime: done,
-          na: document.getElementById("ex-na").checked,
-          note: (document.getElementById("ex-note").value || "").trim()
-        };
+        b.extras[extraEditing.code] = rec;
+        stampKpiForBatch(b);
         saveBatches(); closeExtraModal(); renderDashboard();
-        showToast("Dokumen validasi diperbarui.", "success");
+        showToast("Laporan Interim diperbarui.", "success");
       }
       function removeValidasi() {
         if (!extraEditing) return;
         const b = batches.find(x => x.id === extraEditing.batchId);
         if (!b) return;
-        if (!window.confirm("Hapus tanda Validasi dari batch ini? Data QC Validasi & Laporan Interim batch ini akan dihapus.")) return;
+        if (!window.confirm("Hapus tanda Validasi dari batch ini? Data Laporan Interim batch ini akan dihapus dan poin tambahan QC Validasi dibatalkan.")) return;
         b.validasi = false; delete b.extras;
+        stampKpiForBatch(b);
         saveBatches(); closeExtraModal(); renderDashboard();
       }
 
@@ -4603,7 +4743,220 @@
       function openBackupModal() { const m = ensureBackupModal(); refreshBackupModal(); m.classList.remove("hidden"); }
       function closeBackupModal() { const m = document.getElementById("backup-modal"); if (m) m.classList.add("hidden"); }
 
+      /* =====================================================================
+         COPY BR (salinan Bets Record) — dikerjakan SETELAH Released.
+         Urutan: Pelaksana menyalin -> OFC/SPV memeriksa salinan (orang berbeda).
+         Data: batch.copyBR = { required, copyDate, copyPic, checkDate, checkPic, note }
+         Tidak memengaruhi cycle time, KPI, maupun status batch.
+         ===================================================================== */
+      let mpCopyTouched = false;
+      function onMpCopyTouched() { mpCopyTouched = true; }
+      function onMpOwnerInput() {
+        if (editingProductId || mpCopyTouched) return;
+        const o = (document.getElementById("mp-owner").value || "").trim().toUpperCase();
+        const cb = document.getElementById("mp-copybr");
+        if (cb) cb.checked = !!o && !/LAPI/.test(o);
+      }
+      function emptyCopyBR() { return { required: true, copyDate: "", copyPic: "", checkDate: "", checkPic: "", note: "" }; }
+      function productRequiresCopyBR(batch) {
+        const nm = String(batch.productName || "").trim().toUpperCase();
+        return !!nm && masterProducts.some(p => p.copyBR && String(p.name || "").trim().toUpperCase() === nm);
+      }
+      function copyBRStatus(batch) {
+        const c = batch.copyBR;
+        if (!c || !c.required) return "NONE";
+        if (c.checkDate && c.checkPic) return "DONE";
+        if (c.copyDate && c.copyPic) return "COPIED";
+        return "TODO";
+      }
+      function copyBROutstanding(batch) {
+        return !!(batch.copyBR && batch.copyBR.required) && copyBRStatus(batch) !== "DONE" && evaluateBatch(batch).statusLabel === "Released";
+      }
+      function copyBRPillHtml(batch, ev) {
+        const id = escapeHtml(batch.id);
+        if (!batch.copyBR || !batch.copyBR.required) {
+          if (!productRequiresCopyBR(batch)) return "";
+          return `<button type="button" title="Produk ini wajib salinan Bets Record — klik untuk mengaktifkan pada batch ini" onclick="enableCopyBR('${id}')" class="px-2 py-0.5 rounded-lg border border-dashed border-orange-300 text-[10px] font-semibold text-orange-500 hover:border-orange-500 hover:text-orange-700 transition">+ Copy BR</button>`;
+        }
+        const c = batch.copyBR, released = ev.statusLabel === "Released", st = copyBRStatus(batch);
+        let cls, txt, tip;
+        if (!released) { cls = "bg-slate-50 text-slate-400 border border-dashed border-slate-300"; txt = "setelah Released"; tip = "Copy BR dikerjakan setelah batch Released"; }
+        else if (st === "DONE") { cls = "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"; txt = "✓"; tip = `Disalin ${c.copyDate} oleh ${c.copyPic}; diperiksa ${c.checkDate} oleh ${c.checkPic}`; }
+        else if (st === "COPIED") { cls = "bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100"; txt = "periksa"; tip = `Disalin ${c.copyDate} oleh ${c.copyPic} — menunggu pemeriksaan OFC/SPV`; }
+        else { cls = "bg-orange-100 text-orange-800 border border-orange-300 hover:bg-orange-200"; txt = "belum disalin"; tip = "Batch sudah Released — salinan Bets Record belum dibuat"; }
+        if (c.note) tip += " — " + c.note;
+        return `<div class="inline-flex items-center gap-1 p-1 rounded-xl bg-orange-50/60 border border-orange-200"><span class="text-[10px] font-extrabold text-orange-700 px-1">COPY BR</span><button type="button" title="${escapeHtml(tip)}" onclick="openCopyBR('${id}')" class="px-2 py-0.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition ${cls}">${txt}</button></div>`;
+      }
+
+      /* ---------- Halaman Daftar Copy BR ---------- */
+      function cbRows() {
+        const today = getSystemTodayStr();
+        return batches.filter(b => b.copyBR && b.copyBR.required).map(b => {
+          const ev = evaluateBatch(b);
+          const released = ev.statusLabel === "Released";
+          const st = released ? copyBRStatus(b) : "WAIT";
+          const prod = productForBatch(b);
+          const days = released && b.dpjTime ? Math.round((Date.parse(today) - Date.parse(b.dpjTime)) / 86400000) : null;
+          return { b, st, owner: (prod && prod.owner) || "", days };
+        });
+      }
+      function renderCopyBRView() {
+        const body = document.getElementById("cbv-body"); if (!body) return;
+        const all = cbRows();
+        const cnt = { TODO: 0, COPIED: 0, DONE: 0, WAIT: 0 };
+        all.forEach(r => { cnt[r.st] = (cnt[r.st] || 0) + 1; });
+        ["todo", "copied", "done", "wait"].forEach(k => { const el = document.getElementById("cbv-n-" + k); if (el) el.textContent = cnt[k.toUpperCase()] || 0; });
+        // daftar pemilik untuk filter
+        const ownSel = document.getElementById("cbv-owner"), curOwn = ownSel.value;
+        const owners = Array.from(new Set(all.map(r => r.owner).filter(Boolean))).sort();
+        if (ownSel.options.length - 1 !== owners.length || owners.some((o, i) => ownSel.options[i + 1].value !== o)) {
+          ownSel.innerHTML = `<option value="">Semua pemilik</option>` + owners.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join("");
+          ownSel.value = owners.includes(curOwn) ? curOwn : "";
+        }
+        const q = (document.getElementById("cbv-search").value || "").trim().toLowerCase();
+        const stF = document.getElementById("cbv-status").value, ownF = ownSel.value;
+        const order = { TODO: 0, COPIED: 1, WAIT: 2, DONE: 3 };
+        const rows = all.filter(r => {
+          if (stF === "OPEN" && !(r.st === "TODO" || r.st === "COPIED")) return false;
+          if (stF !== "OPEN" && stF !== "ALL" && r.st !== stF) return false;
+          if (ownF && r.owner !== ownF) return false;
+          const hay = (String(r.b.batchNo || "") + " " + (r.b.productName || r.b.batchName || "") + " " + r.owner).toLowerCase();
+          return !q || hay.includes(q);
+        }).sort((x, y) => order[x.st] - order[y.st] || String(x.b.dpjTime || "9999").localeCompare(String(y.b.dpjTime || "9999")));
+        const badge = (st) => ({
+          TODO: `<span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[11px] font-bold">Belum disalin</span>`,
+          COPIED: `<span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[11px] font-bold">Menunggu diperiksa</span>`,
+          DONE: `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Selesai</span>`,
+          WAIT: `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">Menunggu Release</span>`
+        })[st];
+        const person = (d, p) => d ? `<div class="font-semibold text-slate-800">${escapeHtml(d)}</div><div class="text-slate-500">${escapeHtml(p || "")}</div>` : `<span class="text-slate-300">—</span>`;
+        body.innerHTML = rows.length ? rows.map(r => {
+          const c = r.b.copyBR;
+          const age = (r.st === "TODO" || r.st === "COPIED") && r.days !== null ? `<div class="text-[10px] ${r.days >= 7 ? "text-red-600 font-bold" : "text-orange-600"}">${r.days} hari sejak Released</div>` : "";
+          const act = r.st === "WAIT" ? `<span class="text-slate-300">—</span>` : `<button type="button" onclick="openCopyBR('${escapeHtml(r.b.id)}')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold ${r.st === "DONE" ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-orange-600 text-white hover:bg-orange-700"}">${r.st === "DONE" ? "Lihat" : (r.st === "COPIED" ? "Periksa" : "Isi")}</button>`;
+          return `<tr class="hover:bg-slate-50 align-top">
+            <td class="py-2.5 px-4"><div class="font-extrabold text-slate-900">${escapeHtml(batchLabel(r.b))}</div><div class="text-slate-500">${escapeHtml(r.b.productName || String(r.b.batchName || "").split(" — Bets ")[0])}</div></td>
+            <td class="py-2.5 px-3">${r.owner ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-bold whitespace-nowrap">${escapeHtml(r.owner)}</span>` : `<span class="text-slate-300">—</span>`}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${r.b.dpjTime ? escapeHtml(r.b.dpjTime) : `<span class="text-slate-300">—</span>`}${age}</td>
+            <td class="py-2.5 px-3">${person(c.copyDate, c.copyPic)}</td>
+            <td class="py-2.5 px-3">${person(c.checkDate, c.checkPic)}</td>
+            <td class="py-2.5 px-3">${badge(r.st)}${c.note ? `<div class="text-[10px] text-slate-500 mt-1 max-w-[180px]">${escapeHtml(c.note)}</div>` : ""}</td>
+            <td class="py-2.5 px-3 text-right">${act}</td>
+          </tr>`;
+        }).join("") : `<tr><td colspan="7" class="py-8 px-4 text-center text-slate-500">Tidak ada batch yang sesuai. Produk yang wajib salinan BR ditandai di Master Data → Produk.</td></tr>`;
+        document.getElementById("cbv-foot").textContent = `Menampilkan ${rows.length} dari ${all.length} batch dengan Copy BR.`;
+      }
+      function cbvExportCsv() {
+        const lab = { TODO: "Belum disalin", COPIED: "Menunggu diperiksa", DONE: "Selesai", WAIT: "Menunggu Release" };
+        const q = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+        const lines = [["No. Bets", "Produk", "Pemilik", "Released", "Tgl Salin", "Disalin oleh", "Tgl Periksa", "Diperiksa oleh", "Status", "Catatan"].map(q).join(",")];
+        cbRows().forEach(r => { const c = r.b.copyBR; lines.push([batchLabel(r.b), r.b.productName || "", r.owner, r.b.dpjTime || "", c.copyDate, c.copyPic, c.checkDate, c.checkPic, lab[r.st], c.note].map(q).join(",")); });
+        const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "daftar-copy-br-" + getSystemTodayStr() + ".csv";
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      }
+      function updateCopyBRNavCount() {
+        const n = batches.filter(b => copyBROutstanding(b)).length;
+        document.querySelectorAll("[data-copybr-count]").forEach(el => { el.textContent = n; el.classList.toggle("hidden", !n); });
+      }
+      function enableCopyBR(batchId) {
+        const b = batches.find(x => x.id === batchId); if (!b) return;
+        b.copyBR = emptyCopyBR(); saveBatches(); renderDashboard();
+        showToast(`Batch ${batchLabel(b)}: Copy BR diaktifkan (dikerjakan setelah Released).`, "success");
+      }
+      function filterCopyBR() {
+        const sel = document.getElementById("filter-status"); if (!sel) return;
+        sel.value = "COPYBR"; onFilterChange();
+        const t = document.getElementById("matrix-tbody"); if (t) t.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+
+      let copyBREditing = null;
+      function picField(id, role, current) {
+        if (personnelFor(role).length) return `<select id="${id}" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500">${personnelOptionsHtml(role, current)}</select>`;
+        return `<input type="text" id="${id}" value="${escapeHtml(current || "")}" placeholder="Nama" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500" />`;
+      }
+      function ensureCopyBRModal() {
+        let m = document.getElementById("copybr-modal");
+        if (m) return m;
+        m = document.createElement("div");
+        m.id = "copybr-modal";
+        m.className = "hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50";
+        document.body.appendChild(m);
+        return m;
+      }
+      function openCopyBR(batchId) {
+        const b = batches.find(x => x.id === batchId);
+        if (!b || !b.copyBR) return;
+        const ev = evaluateBatch(b);
+        if (ev.statusLabel !== "Released") { showToast("Copy BR dikerjakan setelah batch Released (Save DPJ).", "error"); return; }
+        const c = b.copyBR, m = ensureCopyBRModal();
+        copyBREditing = batchId;
+        const dateF = (id, val) => `<div class="flex gap-2"><input type="date" id="${id}" value="${escapeHtml(val || "")}" class="flex-1 px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500" /><button type="button" onclick="cbFillToday('${id}')" class="text-xs font-semibold text-blue-700 hover:text-blue-900 whitespace-nowrap">Tanggal Berjalan</button></div>`;
+        m.innerHTML = `
+          <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            <div class="px-5 py-3.5 bg-orange-900 text-white">
+              <div class="text-sm font-extrabold">Copy Bets Record</div>
+              <div class="text-xs text-orange-200">Batch ${escapeHtml(batchLabel(b))} • ${escapeHtml(batchProductText(b))} • Released ${escapeHtml(b.dpjTime || "")}</div>
+            </div>
+            <div class="p-5 flex flex-col gap-4">
+              <div class="rounded-xl border border-slate-200 p-3.5 flex flex-col gap-3">
+                <div class="text-xs font-extrabold uppercase tracking-wider text-slate-700">1. Disalin oleh Pelaksana</div>
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Tanggal salin</label>${dateF("cb-copy-date", c.copyDate)}</div>
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Disalin oleh (Pelaksana)</label>${picField("cb-copy-pic", "first", c.copyPic)}</div>
+              </div>
+              <div class="rounded-xl border border-slate-200 p-3.5 flex flex-col gap-3">
+                <div class="text-xs font-extrabold uppercase tracking-wider text-slate-700">2. Diperiksa oleh OFC / SPV</div>
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Tanggal periksa</label>${dateF("cb-check-date", c.checkDate)}</div>
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Diperiksa oleh (OFC / SPV)</label>${picField("cb-check-pic", "second", c.checkPic)}</div>
+                <p class="text-[11px] text-slate-500">Pemeriksa harus orang yang berbeda dari penyalin.</p>
+              </div>
+              <div><label class="block text-xs font-bold text-slate-600 mb-1">Catatan (opsional)</label><input type="text" id="cb-note" value="${escapeHtml(c.note || "")}" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500" /></div>
+            </div>
+            <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+              <button type="button" onclick="removeCopyBR()" class="text-xs font-semibold text-red-700 hover:text-red-900">Hapus tanda Copy BR</button>
+              <div class="flex gap-2">
+                <button type="button" onclick="closeCopyBR()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-100">Batal</button>
+                <button type="button" onclick="saveCopyBR()" class="px-4 py-2 rounded-xl text-xs font-bold bg-orange-600 text-white hover:bg-orange-700">Simpan</button>
+              </div>
+            </div>
+          </div>`;
+        m.classList.remove("hidden");
+      }
+      function cbFillToday(id) { const el = document.getElementById(id); if (el) el.value = activeDateStr; }
+      function closeCopyBR() { const m = document.getElementById("copybr-modal"); if (m) m.classList.add("hidden"); copyBREditing = null; }
+      function saveCopyBR() {
+        const b = batches.find(x => x.id === copyBREditing); if (!b || !b.copyBR) { closeCopyBR(); return; }
+        const g = id => (document.getElementById(id).value || "").trim();
+        const copyDate = g("cb-copy-date"), copyPic = g("cb-copy-pic"), checkDate = g("cb-check-date"), checkPic = g("cb-check-pic");
+        const err = (m) => showToast(m, "error");
+        if (!!copyDate !== !!copyPic) return err("Tanggal salin dan nama penyalin harus diisi bersamaan.");
+        if (!!checkDate !== !!checkPic) return err("Tanggal periksa dan nama pemeriksa harus diisi bersamaan.");
+        if (checkDate && !copyDate) return err("Salinan harus ada lebih dulu sebelum diperiksa.");
+        if (copyDate && b.dpjTime && copyDate < b.dpjTime) return err("Copy BR dikerjakan setelah Released (" + b.dpjTime + ").");
+        if (checkDate && checkDate < copyDate) return err("Tanggal periksa tidak boleh sebelum tanggal salin.");
+        if (checkPic && copyPic && normName(checkPic).toLowerCase() === normName(copyPic).toLowerCase()) return err("Pemeriksa harus orang yang berbeda dari penyalin.");
+        b.copyBR = { required: true, copyDate, copyPic, checkDate, checkPic, note: g("cb-note") };
+        saveBatches(); closeCopyBR(); renderDashboard();
+        showToast(copyBRStatus(b) === "DONE" ? "Copy BR selesai (sudah diperiksa)." : "Copy BR disimpan.", "success");
+      }
+      function removeCopyBR() {
+        const b = batches.find(x => x.id === copyBREditing); if (!b) return;
+        if (!window.confirm("Hapus tanda Copy BR dari batch ini? Data salin dan periksa batch ini akan dihapus.")) return;
+        delete b.copyBR; saveBatches(); closeCopyBR(); renderDashboard();
+      }
+
       window.openDocModal = openDocModal;
+      window.onMpOwnerInput = onMpOwnerInput;
+      window.onMpCopyTouched = onMpCopyTouched;
+      window.enableCopyBR = enableCopyBR;
+      window.openCopyBR = openCopyBR;
+      window.closeCopyBR = closeCopyBR;
+      window.saveCopyBR = saveCopyBR;
+      window.removeCopyBR = removeCopyBR;
+      window.cbFillToday = cbFillToday;
+      window.filterCopyBR = filterCopyBR;
+      window.renderCopyBRView = renderCopyBRView;
+      window.cbvExportCsv = cbvExportCsv;
       window.openBackupModal = openBackupModal;
       window.__ctSync = window.__ctSync || {};
       window.__ctSync.applyRemoteBackupCfg = applyRemoteBackupCfg;
@@ -4684,6 +5037,7 @@
         applyRemoteKpiPoints: function (obj) {
           kpiPoints = obj && typeof obj === "object" ? obj : {};
           try { if (window.localStorage) window.localStorage.setItem(KPI_STORAGE_KEY, JSON.stringify(kpiPoints)); } catch (e) {}
+          fillMissingKpiStamps();
           const mm = document.getElementById("master-modal");
           if (mm && !mm.classList.contains("hidden") && masterTab === "kpi") renderKpiTab();
           window.dispatchEvent(new Event("ct:data"));
@@ -4725,6 +5079,7 @@
         loadKpiPoints();
         loadKpiExtras();
         loadBatches();
+        fillMissingKpiStamps();
         applyView(true);
       });
     })();
@@ -4736,6 +5091,7 @@
     const $ = (id) => document.getElementById(id);
     const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const DOCS = ["PP", "KP", "KS", "QC", "MC"];
+    const DOCS_ALL = DOCS.concat(["LI"]);   // + Laporan Interim (batch validasi)
     const fmt = (n) => (Math.round(n * 10) / 10).toLocaleString("id-ID");
 
     const normName = (v) => String(v == null ? "" : v).replace(/\s*\([^)]*\)\s*$/, "").replace(/\s+/g, " ").trim().toLowerCase();
@@ -4813,23 +5169,37 @@
       store.personnel.forEach((p) => { if ((p.roles || []).includes("first")) roster.set(normName(p.name), p); });
 
       const rows = [];            // satu baris per dokumen yang diperiksa
-      const warn = { noLine: 0, noPoint: 0, estimate: 0, unmatchedNames: new Map(), noPersonLine: new Set() };
+      const warn = { noLine: 0, noPoint: 0, noVal: 0, estimate: 0, unmatchedNames: new Map(), noPersonLine: new Set() };
 
       store.batches.forEach((b) => {
         const docs = b.docs || {};
-        DOCS.forEach((code) => {
-          const d = docs[code];
-          if (!d || !d.required || !d.firstCheckTime || !d.firstPic) return;
+        const entries = DOCS.map((code) => [code, docs[code], !!(docs[code] && docs[code].required)]);
+        const liDoc = b.validasi && b.extras && b.extras.LI;
+        if (liDoc) entries.push(["LI", liDoc, !liDoc.na]);
+        entries.forEach(([code, d, req]) => {
+          if (!d || !req || !d.firstCheckTime || !d.firstPic) return;
           if (!String(d.firstCheckTime).startsWith(month)) return;
           const stamped = d.kpiLine !== undefined;
-          let line, pts, estimated = false;
-          if (stamped) { line = d.kpiLine; pts = d.kpiPoints; }
-          else if (includeLegacy) {
+          let line, pts, extra = null, estimated = false;
+          const isVal = code === "QC" && !!b.validasi;
+          if (stamped) {
+            line = d.kpiLine; pts = d.kpiPoints; extra = isVal ? d.kpiExtraPoints : null;
+            if (pts === null || pts === undefined || !line) {   // belum terkunci bernilai: pakai Master saat ini
+              const p = productForBatch(b);
+              const l = line || (p && (Number(p.line) === 1 || Number(p.line) === 2) ? Number(p.line) : null);
+              if (l) { line = l; const v = pointOf(code, l); if (v !== null) { pts = v; estimated = true; } }
+            }
+          } else if (includeLegacy) {
             const p = productForBatch(b);
             line = p && (Number(p.line) === 1 || Number(p.line) === 2) ? Number(p.line) : null;
             pts = line ? pointOf(code, line) : null;
             estimated = true;
           } else return;
+          if (isVal && (extra === null || extra === undefined) && line) {
+            const v = pointOf("VQC", line);
+            if (v !== null) { extra = v; if (stamped) estimated = true; }
+            else warn.noVal++;
+          }
 
           const person = roster.get(normName(d.firstPic)) || null;
           const key = person ? "m:" + normName(person.name) : "u:" + normName(d.firstPic);
@@ -4843,7 +5213,7 @@
           rows.push({
             key, person: personName, matched: !!person, personLine,
             bets: b.batchNo || b.id, product: b.productName || String(b.batchName || "").split(" — Bets ")[0],
-            code, date: d.firstCheckTime, line: line || null, points: Number(pts) || 0, estimated,
+            code, date: d.firstCheckTime, line: line || null, points: (Number(pts) || 0) + (Number(extra) || 0), extraPts: Number(extra) || 0, isVal, estimated,
             cross: !!(personLine && line && personLine !== line)
           });
         });
@@ -4852,7 +5222,7 @@
       const byPerson = new Map();
       rows.forEach((r) => {
         if (!byPerson.has(r.key)) {
-          byPerson.set(r.key, { key: r.key, name: r.person, matched: r.matched, line: r.personLine, docs: 0, points: 0, byCode: { PP: 0, KP: 0, KS: 0, QC: 0, MC: 0 }, cross: 0, rows: [] });
+          byPerson.set(r.key, { key: r.key, name: r.person, matched: r.matched, line: r.personLine, docs: 0, points: 0, byCode: { PP: 0, KP: 0, KS: 0, QC: 0, MC: 0, LI: 0 }, cross: 0, rows: [] });
         }
         const p = byPerson.get(r.key);
         p.docs++; p.points += r.points; p.byCode[r.code]++; if (r.cross) p.cross++; p.rows.push(r);
@@ -4861,7 +5231,7 @@
       roster.forEach((p, k) => {
         if (p.active === false) return;
         const key = "m:" + k;
-        if (!byPerson.has(key)) byPerson.set(key, { key, name: p.name, matched: true, line: (Number(p.line) === 1 || Number(p.line) === 2) ? Number(p.line) : null, docs: 0, points: 0, byCode: { PP: 0, KP: 0, KS: 0, QC: 0, MC: 0 }, cross: 0, rows: [] });
+        if (!byPerson.has(key)) byPerson.set(key, { key, name: p.name, matched: true, line: (Number(p.line) === 1 || Number(p.line) === 2) ? Number(p.line) : null, docs: 0, points: 0, byCode: { PP: 0, KP: 0, KS: 0, QC: 0, MC: 0, LI: 0 }, cross: 0, rows: [] });
       });
       const people = Array.from(byPerson.values()).sort((a, c) => c.points - a.points || c.docs - a.docs || a.name.localeCompare(c.name, "id"));
       people.forEach((p) => { p.days = dayList(p, month); p.missing = p.days.filter((x) => x.status === "miss").length; });
@@ -4906,6 +5276,7 @@
       const w = res.warn, wl = [];
       if (w.noLine) wl.push(`${w.noLine} dokumen berasal dari produk <b>tanpa Line</b> (atur Line di Master Produk).`);
       if (w.noPoint) wl.push(`${w.noPoint} dokumen <b>tanpa nilai KPI</b> saat diperiksa (dihitung 0 poin; atur di Master Data → Nilai KPI).`);
+      if (w.noVal) wl.push(`${w.noVal} QC pada batch validasi <b>belum punya nilai tambahan QC Validasi</b> (isi baris “VQC — QC Validasi” di Master Data → Nilai KPI).`);
       if (w.estimate) wl.push(`${w.estimate} dokumen adalah <b>estimasi</b> (diperiksa sebelum fitur KPI; memakai nilai master saat ini).`);
       if (w.unmatchedNames.size) wl.push(`Nama belum ada di Master Personel: <b>${Array.from(w.unmatchedNames.values()).map(esc).join(", ")}</b>. Tambahkan di Master Data → Personel.`);
       if (w.noPersonLine.size) wl.push(`Pelaksana tanpa Line: <b>${Array.from(w.noPersonLine).map(esc).join(", ")}</b>.`);
@@ -4930,10 +5301,10 @@
             <td class="py-2.5 px-3 font-bold text-slate-900">${esc(p.name)}${p.matched ? "" : ' <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">belum di master</span>'}</td>
             <td class="py-2.5 px-3 text-right font-extrabold">${fmt(p.docs)}</td>
             <td class="py-2.5 px-3 text-right font-extrabold text-blue-700">${fmt(p.points)}</td>
-            ${DOCS.map((c) => `<td class="py-2.5 px-3 text-right text-slate-600">${p.byCode[c] || "·"}</td>`).join("")}
+            ${DOCS_ALL.map((c) => `<td class="py-2.5 px-3 text-right text-slate-600">${p.byCode[c] || "·"}</td>`).join("")}
             <td class="py-2.5 px-3 text-right text-slate-600">${p.cross || "·"}</td>
             <td class="py-2.5 px-3 text-right">${p.missing ? `<span class="px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[11px] font-extrabold">${p.missing}</span>` : "·"}</td>
-          </tr>`).join("") : `<tr><td colspan="11" class="py-5 px-3 text-center text-slate-500">Belum ada Pelaksana pada kelompok ini.</td></tr>`;
+          </tr>`).join("") : `<tr><td colspan="12" class="py-5 px-3 text-center text-slate-500">Belum ada Pelaksana pada kelompok ini.</td></tr>`;
         return `
           <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
             <div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
@@ -4944,7 +5315,7 @@
               <table class="w-full text-left text-xs">
                 <thead><tr class="bg-white text-slate-500 text-[11px] font-bold uppercase tracking-wider border-b border-slate-200">
                   <th class="py-2 px-3">#</th><th class="py-2 px-3">Pelaksana</th><th class="py-2 px-3 text-right">Dokumen</th><th class="py-2 px-3 text-right">Poin</th>
-                  ${DOCS.map((c) => `<th class="py-2 px-3 text-right">${c}</th>`).join("")}<th class="py-2 px-3 text-right" title="Dokumen dari line yang berbeda dengan line Pelaksana">Lintas Line</th><th class="py-2 px-3 text-right" title="Hari target tidak tercapai yang belum ada justifikasi">Belum Justif.</th>
+                  ${DOCS_ALL.map((c) => `<th class="py-2 px-3 text-right">${c}</th>`).join("")}<th class="py-2 px-3 text-right" title="Dokumen dari line yang berbeda dengan line Pelaksana">Lintas Line</th><th class="py-2 px-3 text-right" title="Hari target tidak tercapai yang belum ada justifikasi">Belum Justif.</th>
                 </tr></thead>
                 <tbody class="divide-y divide-slate-100">${body}</tbody>
               </table>
@@ -5077,7 +5448,7 @@
             <div class="border border-slate-200 rounded-xl overflow-auto max-h-80"><table class="w-full text-xs">
               <thead class="bg-slate-50 text-slate-500 text-[11px] uppercase"><tr><th class="py-1.5 px-3 text-left">Tanggal</th><th class="py-1.5 px-3 text-left">No. Bets</th><th class="py-1.5 px-3 text-left">Produk</th><th class="py-1.5 px-3 text-left">Dok</th><th class="py-1.5 px-3 text-left">Line</th><th class="py-1.5 px-3 text-right">Poin</th></tr></thead>
               <tbody class="divide-y divide-slate-100">
-              ${rowsSorted.map((r) => `<tr><td class="py-1.5 px-3 whitespace-nowrap">${esc(r.date)}</td><td class="py-1.5 px-3 font-bold">${esc(r.bets)}</td><td class="py-1.5 px-3">${esc(r.product)}</td><td class="py-1.5 px-3 font-bold">${esc(r.code)}</td><td class="py-1.5 px-3">${r.line ? "Line " + r.line : "—"}${r.cross ? ' <span class="text-amber-700">(lintas)</span>' : ""}</td><td class="py-1.5 px-3 text-right font-bold">${fmt(r.points)}${r.estimated ? " *" : ""}</td></tr>`).join("") || `<tr><td colspan="6" class="py-3 px-3 text-slate-500">Belum ada pemeriksaan.</td></tr>`}
+              ${rowsSorted.map((r) => `<tr><td class="py-1.5 px-3 whitespace-nowrap">${esc(r.date)}</td><td class="py-1.5 px-3 font-bold">${esc(r.bets)}</td><td class="py-1.5 px-3">${esc(r.product)}</td><td class="py-1.5 px-3 font-bold">${esc(r.code)}${r.isVal ? ' <span class="text-violet-700 text-[10px]" title="Batch validasi: QC Validasi ikut bersama QC">+VAL</span>' : ""}</td><td class="py-1.5 px-3">${r.line ? "Line " + r.line : "—"}${r.cross ? ' <span class="text-amber-700">(lintas)</span>' : ""}</td><td class="py-1.5 px-3 text-right font-bold">${fmt(r.points)}${r.extraPts ? ` <span class="font-medium text-violet-700 text-[10px]">(incl. ${fmt(r.extraPts)} val)</span>` : ""}${r.estimated ? " *" : ""}</td></tr>`).join("") || `<tr><td colspan="6" class="py-3 px-3 text-slate-500">Belum ada pemeriksaan.</td></tr>`}
               </tbody></table></div>
             <p class="text-[11px] text-slate-500 mt-1">* estimasi (diperiksa sebelum fitur KPI).</p>
           </div>
@@ -5095,8 +5466,8 @@
     }
     $("btn-csv-sum").addEventListener("click", () => {
       if (!current) return;
-      const head = ["Bulan", "Pelaksana", "Line Pelaksana", "Dokumen", "Poin", ...DOCS, "Lintas Line", "Ada di Master"];
-      download(`kpi-ringkasan-${current.month}.csv`, [head, ...current.people.map((p) => [current.month, p.name, p.line || "", p.docs, p.points, ...DOCS.map((c) => p.byCode[c]), p.cross, p.matched ? "ya" : "tidak"])]);
+      const head = ["Bulan", "Pelaksana", "Line Pelaksana", "Dokumen", "Poin", ...DOCS_ALL, "Lintas Line", "Ada di Master"];
+      download(`kpi-ringkasan-${current.month}.csv`, [head, ...current.people.map((p) => [current.month, p.name, p.line || "", p.docs, p.points, ...DOCS_ALL.map((c) => p.byCode[c]), p.cross, p.matched ? "ya" : "tidak"])]);
     });
     $("btn-csv-det").addEventListener("click", () => {
       if (!current) return;
