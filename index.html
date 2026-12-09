@@ -1647,7 +1647,8 @@
         }
 
         // Abaikan spasi / tanda hubung / garis miring / titik saat mencocokkan pola (61-04-6 = 61046)
-        const compact = trimmed.replace(/[\s\-_/.]/g, "");
+        let compact = trimmed.replace(/[\s\-_/.]/g, "");
+        if (trimmed.indexOf(".") >= 0 && compact.length > 5) compact = compact.slice(0, 5);   // repack, mis. AS126.1 -> AS126
 
         // Masih mengetik (1-5 karakter): beri umpan balik langsung
         if (/^[A-Za-z0-9]{1,4}$/.test(compact)) {
@@ -1772,6 +1773,18 @@
       function normalizeBets(v) {
         return String(v == null ? "" : v).trim().toUpperCase();
       }
+      /* Batch REPACK: No. Bets mengandung titik. Hanya punya dokumen PPI Repack (disimpan di slot "PP"),
+         tanpa KP/KS/QC/MC. Lengkap begitu PPI Repack diterima. */
+      function isRepackBets(v) { return String(v == null ? "" : v).indexOf(".") >= 0; }
+      function applyRepackDocs(b) {
+        b.repack = true;
+        if (!b.docs) return;
+        DOC_LIST.forEach(def => {
+          const d = b.docs[def.code]; if (!d) return;
+          if (def.code === "PP") { d.required = true; d.naNote = ""; }
+          else if (!d.receiveTime && !d.firstCheckTime) { d.required = false; d.naNote = "Batch repack: hanya PPI Repack"; }
+        });
+      }
       function forceUpperInput(el) {
         if (!el) return;
         const v = el.value, u = v.toUpperCase();
@@ -1786,6 +1799,7 @@
         let changed = false;
         (arr || []).forEach(b => {
           if (!b) return;
+          if (!b.repack && b.docs && isRepackBets(b.batchNo)) { applyRepackDocs(b); changed = true; }
           if (b.batchNo && b.batchNo !== normalizeBets(b.batchNo)) { b.batchNo = normalizeBets(b.batchNo); changed = true; }
           if (typeof b.batchName === "string") {
             const nn = b.batchName.replace(/( — Bets )(.+)$/, (m, a, c) => a + c.trim().toUpperCase());
@@ -2291,7 +2305,7 @@
         }
 
         return `<button type="button" title="${escapeHtml(tooltip)}" onclick="openDocModal('${escapeHtml(batch.id)}', '${docDef.code}')" class="inline-flex items-center gap-1 rounded-lg font-bold whitespace-nowrap transition ${padClass} ${pillClass}">
-          <span>${docDef.code}</span>
+          <span>${docDef.short || docDef.code}</span>
           <span class="opacity-85">${stateText}</span>
         </button>`;
       }
@@ -2351,23 +2365,28 @@
             ? `<span class="ml-1.5 px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold">Lengkap Hari Ini</span>`
             : "";
 
+          const repackChip = batch.repack ? `<span class="ml-1.5 px-1.5 py-0.5 rounded-md bg-violet-100 text-violet-800 text-[10px] font-bold">REPACK</span>` : "";
+          const docCells = batch.repack
+            ? `<div class="inline-flex items-center gap-1 p-1 rounded-xl bg-violet-50/70 border border-violet-200">${renderDocPillHtml(batch, { ...DOC_LIST.find(x => x.code === "PP"), short: "PPI Repack" }, ev)}</div>`
+            : `<div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-50 border border-slate-200">
+                    <span class="text-[10px] font-extrabold text-slate-500 px-1">PPI</span>
+                    ${ppiPills}
+                  </div>
+                  ${qcPill}
+                  ${mcPill}
+                  ${extraPillsHtml(batch)}`;
+
           return `
             <tr class="hover:bg-slate-50/90 transition">
               <td class="${cellPad} align-middle">
-                <div class="font-extrabold text-slate-900 whitespace-nowrap">${escapeHtml(batchLabel(batch))}${todayChip}${brftBadgeHtml(batch)}${issueChipHtml(batch)}</div>
+                <div class="font-extrabold text-slate-900 whitespace-nowrap">${escapeHtml(batchLabel(batch))}${repackChip}${todayChip}${brftBadgeHtml(batch)}${issueChipHtml(batch)}</div>
                 <div class="text-xs text-slate-600 max-w-xs truncate" title="${escapeHtml(batch.batchName)}">${escapeHtml(batch.batchName)}</div>
                 ${batchNotesHtml(batch)}
                 ${detailSub}
               </td>
               <td class="${cellPad} align-middle">
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-50 border border-slate-200">
-                    <span class="text-[10px] font-extrabold text-slate-500 px-1">PPI</span>
-                    ${ppiPills}
-                  </div>
-                  ${qcPill}
-                  ${mcPill}
-                  ${extraPillsHtml(batch)}
+                  ${docCells}
                 </div>
               </td>
               <td class="${cellPad} align-middle">${statusBadge}</td>
@@ -2619,7 +2638,11 @@
 
       // free = bisa dipilih | received = sudah masuk (terkunci) | na = tidak wajib | locked = batch Released
       function incomingDocState(target, code) {
-        if (!target) return { state: "free" };
+        if (!target) {
+          const be = document.getElementById("inc-new-bets");
+          if (be && isRepackBets(be.value) && code !== "PP") return { state: "na" };
+          return { state: "free" };
+        }
         const d = target.docs[code];
         if (!d || !d.required) return { state: "na" };
         if (d.receiveTime) return { state: "received", date: d.receiveTime, clock: d.receiveClock || "" };
@@ -2792,6 +2815,10 @@
           const info = detectBetsPattern(betsVal);
           badgeEl.className = `px-3 py-2 rounded-xl text-xs font-semibold border ${info.badgeClass}`;
           badgeEl.textContent = info.state === "PARTIAL" ? info.badgeText : `Batch baru — ${info.badgeText}`;
+          if (isRepackBets(betsVal)) {
+            badgeEl.className = "px-3 py-2 rounded-xl text-xs font-semibold border bg-violet-50 text-violet-800 border-violet-200";
+            badgeEl.textContent = "Batch REPACK — hanya dokumen PPI Repack (tanpa pengujian); batch dianggap lengkap begitu PPI Repack diterima." + (info.matchedProduct ? " Produk: " + info.matchedProduct.name + "." : "");
+          }
           badgeEl.classList.remove("hidden");
           newFields.classList.remove("hidden");
 
@@ -2818,6 +2845,7 @@
         Array.from(incomingSelectedDocs).forEach(c => {
           if (incomingDocState(target, c).state !== "free") incomingSelectedDocs.delete(c);
         });
+        if (!target && isRepackBets(betsVal)) { incomingSelectedDocs.add("PP"); defWrap.classList.add("hidden"); }
         renderIncomingDocChoices();
         updateIncomingSaveState();
       }
@@ -2915,7 +2943,7 @@
 
           const det = detectBetsPattern(betsVal);
           const applyDefCheckbox = document.getElementById("inc-apply-default-docs");
-          if (det.state === "MATCHED" && det.matchedProduct && applyDefCheckbox && applyDefCheckbox.checked && Array.isArray(det.matchedProduct.defaultDocs) && det.matchedProduct.defaultDocs.length > 0) {
+          if (!isRepackBets(betsVal) && det.state === "MATCHED" && det.matchedProduct && applyDefCheckbox && applyDefCheckbox.checked && Array.isArray(det.matchedProduct.defaultDocs) && det.matchedProduct.defaultDocs.length > 0) {
             const reqSet = new Set(det.matchedProduct.defaultDocs);
             selectedCodes.forEach(c => reqSet.add(c));
             DOC_LIST.forEach(def => {
@@ -2926,6 +2954,7 @@
             });
           }
 
+          if (isRepackBets(betsVal)) applyRepackDocs(newBatch);
           selectedCodes.forEach(code => {
             newBatch.docs[code].receiveTime = receiveDate;
             newBatch.docs[code].receiveClock = receiveClock;
