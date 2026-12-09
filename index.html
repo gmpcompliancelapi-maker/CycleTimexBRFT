@@ -1773,15 +1773,21 @@
       function normalizeBets(v) {
         return String(v == null ? "" : v).trim().toUpperCase();
       }
-      /* Batch REPACK: No. Bets mengandung titik. Hanya punya dokumen PPI Repack (disimpan di slot "PP"),
+      /* Batch REPACK: No. Bets mengandung titik. Hanya punya dokumen PPI Repack (disimpan di slot "KS"),
          tanpa KP/KS/QC/MC. Lengkap begitu PPI Repack diterima. */
       function isRepackBets(v) { return String(v == null ? "" : v).indexOf(".") >= 0; }
       function applyRepackDocs(b) {
-        b.repack = true;
+        b.repack = true; b.repackSlot = "KS";
         if (!b.docs) return;
+        // Susunan lama menaruh PPI Repack di slot PP: pindahkan datanya ke KS bila KS masih kosong
+        const pp = b.docs.PP, ks = b.docs.KS;
+        if (pp && ks && !ks.receiveTime && !ks.firstCheckTime && (pp.receiveTime || pp.firstCheckTime)) {
+          b.docs.KS = Object.assign({}, pp);
+          b.docs.PP = createEmptyDocs().PP;
+        }
         DOC_LIST.forEach(def => {
           const d = b.docs[def.code]; if (!d) return;
-          if (def.code === "PP") { d.required = true; d.naNote = ""; }
+          if (def.code === "KS") { d.required = true; d.naNote = ""; }
           else if (!d.receiveTime && !d.firstCheckTime) { d.required = false; d.naNote = "Batch repack: hanya PPI Repack"; }
         });
       }
@@ -1799,7 +1805,7 @@
         let changed = false;
         (arr || []).forEach(b => {
           if (!b) return;
-          if (!b.repack && b.docs && isRepackBets(b.batchNo)) { applyRepackDocs(b); changed = true; }
+          if (b.docs && isRepackBets(b.batchNo) && b.repackSlot !== "KS") { applyRepackDocs(b); changed = true; }
           if (b.batchNo && b.batchNo !== normalizeBets(b.batchNo)) { b.batchNo = normalizeBets(b.batchNo); changed = true; }
           if (typeof b.batchName === "string") {
             const nn = b.batchName.replace(/( — Bets )(.+)$/, (m, a, c) => a + c.trim().toUpperCase());
@@ -2080,7 +2086,7 @@
 
         const visible = todayExpanded ? todayItems : todayItems.slice(0, ACTIVITY_COLLAPSED_ROWS);
         listEl.innerHTML = visible.map(({ batch, ev }) => {
-          let badge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Proses 1st/2nd Check</span>`;
+          let badge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Proses 1st/2nd Check (${ev.verifiedCount}/${ev.requiredCount})</span>`;
           if (ev.statusLabel === "Released") badge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Released</span>`;
           else if (ev.statusLabel === "Ready for DPJ") badge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800" title="2nd Check selesai. Released baru terhitung setelah Save DPJ.">Ready for DPJ · belum Released</span>`;
           const action = ev.statusLabel === "Ready for DPJ"
@@ -2093,6 +2099,7 @@
                 <div class="text-xs text-slate-600 truncate" title="${escapeHtml(batch.batchName)}">${escapeHtml(batchProductText(batch))}</div>
                 ${batchNotesHtml(batch)}
               </div>
+              <div class="flex flex-wrap items-center gap-1.5">${docCellsHtml(batch, ev)}</div>
               <div>${badge}</div>
               ${action}
             </div>`;
@@ -2277,6 +2284,21 @@
       /* =====================================================================
          8. RENDER: INTERACTIVE BATCH MATRIX TABLE & PAGINATION
          ===================================================================== */
+      // Kelompok pil dokumen (PPI, QC, MC, + tambahan validasi / REPACK) — dipakai Matriks dan Lengkap Hari Ini
+      function docCellsHtml(batch, ev) {
+        if (batch.repack) {
+          return `<div class="inline-flex items-center gap-1 p-1 rounded-xl bg-violet-50/70 border border-violet-200">${renderDocPillHtml(batch, { ...DOC_LIST.find(x => x.code === "KS"), short: "PPI Repack" }, ev)}</div>`;
+        }
+        const ppi = ["PP", "KP", "KS"].map(code => renderDocPillHtml(batch, DOC_LIST.find(x => x.code === code), ev)).join("");
+        return `<div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-50 border border-slate-200">
+                    <span class="text-[10px] font-extrabold text-slate-500 px-1">PPI</span>
+                    ${ppi}
+                  </div>
+                  ${renderDocPillHtml(batch, DOC_LIST.find(x => x.code === "QC"), ev)}
+                  ${renderDocPillHtml(batch, DOC_LIST.find(x => x.code === "MC"), ev)}
+                  ${extraPillsHtml(batch)}`;
+      }
+
       function renderDocPillHtml(batch, docDef, ev) {
         const d = batch.docs[docDef.code];
         const info = ev.docStateMap[docDef.code];
@@ -2366,15 +2388,7 @@
             : "";
 
           const repackChip = batch.repack ? `<span class="ml-1.5 px-1.5 py-0.5 rounded-md bg-violet-100 text-violet-800 text-[10px] font-bold">REPACK</span>` : "";
-          const docCells = batch.repack
-            ? `<div class="inline-flex items-center gap-1 p-1 rounded-xl bg-violet-50/70 border border-violet-200">${renderDocPillHtml(batch, { ...DOC_LIST.find(x => x.code === "PP"), short: "PPI Repack" }, ev)}</div>`
-            : `<div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-50 border border-slate-200">
-                    <span class="text-[10px] font-extrabold text-slate-500 px-1">PPI</span>
-                    ${ppiPills}
-                  </div>
-                  ${qcPill}
-                  ${mcPill}
-                  ${extraPillsHtml(batch)}`;
+          const docCells = docCellsHtml(batch, ev);
 
           return `
             <tr class="hover:bg-slate-50/90 transition">
@@ -2640,7 +2654,7 @@
       function incomingDocState(target, code) {
         if (!target) {
           const be = document.getElementById("inc-new-bets");
-          if (be && isRepackBets(be.value) && code !== "PP") return { state: "na" };
+          if (be && isRepackBets(be.value) && code !== "KS") return { state: "na" };
           return { state: "free" };
         }
         const d = target.docs[code];
@@ -2845,7 +2859,7 @@
         Array.from(incomingSelectedDocs).forEach(c => {
           if (incomingDocState(target, c).state !== "free") incomingSelectedDocs.delete(c);
         });
-        if (!target && isRepackBets(betsVal)) { incomingSelectedDocs.add("PP"); defWrap.classList.add("hidden"); }
+        if (!target && isRepackBets(betsVal)) { incomingSelectedDocs.add("KS"); defWrap.classList.add("hidden"); }
         renderIncomingDocChoices();
         updateIncomingSaveState();
       }
