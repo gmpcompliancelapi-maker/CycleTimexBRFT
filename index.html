@@ -621,7 +621,7 @@
       <div class="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 pt-4">
         <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100" role="tablist">
           <button type="button" id="tab-btn-today" onclick="setActivityTab('today')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white shadow-xs text-emerald-800 transition">Lengkap Hari Ini <span id="tab-today-count" class="ml-1 px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">0</span></button>
-          <button type="button" id="tab-btn-ready" onclick="setActivityTab('ready')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">Lengkap Ready to Release <span id="tab-ready-count" class="ml-1 px-1.5 py-0.5 rounded-full bg-purple-50 text-purple-700 text-[10px] font-bold">0</span></button>
+          <button type="button" id="tab-btn-ready" onclick="setActivityTab('ready')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">Dokumen Lengkap <span id="tab-ready-count" class="ml-1 px-1.5 py-0.5 rounded-full bg-purple-50 text-purple-700 text-[10px] font-bold">0</span></button>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
           <span class="text-[11px] font-semibold text-slate-500 mr-0.5">Catat cepat:</span>
@@ -638,7 +638,7 @@
             <div id="ready-summary-badges" class="flex flex-wrap items-center gap-1.5"></div>
             <button type="button" onclick="filterReady()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-purple-600 text-white hover:bg-purple-700 shadow-xs transition">Filter di Tabel Utama</button>
           </div>
-          <p class="text-[11px] text-slate-500 mb-2">Semua batch yang <strong>2nd Check-nya sudah lengkap</strong> dan menunggu Save DPJ, dari hari mana pun. Yang paling lama menunggu ada di atas.</p>
+          <p class="text-[11px] text-slate-500 mb-2">Semua batch yang <strong>dokumen wajibnya sudah diterima lengkap</strong> (dari hari mana pun) dan <strong>belum Released</strong>. Yang paling lama sejak lengkap ada di atas; progres 1st/2nd Check terlihat di pil dokumen.</p>
           <div id="ready-release-list" class="border border-slate-200 rounded-xl divide-y divide-slate-100 overflow-hidden"></div>
           <div class="mt-2 text-right">
             <button type="button" id="btn-expand-ready" onclick="toggleExpandReady()" class="hidden text-xs font-semibold text-blue-700 hover:text-blue-900">Lihat semua</button>
@@ -708,6 +708,7 @@
               <option value="In Progress">In Progress (Parsial / Cek)</option>
               <option value="Ready for DPJ">Ready for DPJ</option>
               <option value="Released">Released (DPJ Tersimpan)</option>
+              <option value="ALLDOCS">Dokumen lengkap (belum Released)</option>
               <option value="COPYBR">Copy BR belum selesai</option>
             </select>
           </div>
@@ -2556,6 +2557,8 @@
           let matchStatus = true;
           if (stFilter === "COPYBR") {
             matchStatus = copyBROutstanding(b);
+          } else if (stFilter === "ALLDOCS") {
+            matchStatus = ev.allReceived && ev.statusLabel !== "Released";
           } else if (stFilter === "TODAY_COMPLETE") {
             matchStatus = ev.isTodayComplete;
           } else if (stFilter !== "ALL") {
@@ -2629,35 +2632,43 @@
       function toggleExpandReady() { readyExpanded = !readyExpanded; renderReadyList(); }
       function filterReady() {
         const sel = document.getElementById("filter-status"); if (!sel) return;
-        sel.value = "Ready for DPJ"; onFilterChange();
+        sel.value = "ALLDOCS"; onFilterChange();
         const t = document.getElementById("matrix-tbody"); if (t) t.scrollIntoView({ behavior: "smooth", block: "center" });
       }
       function renderReadyList() {
+        // Daftar "Dokumen Lengkap": semua dokumen wajib sudah diterima (kapan pun) dan batch belum Released
         const listEl = document.getElementById("ready-release-list");
         if (!listEl) return;
         const today = getSystemTodayStr();
         const items = batches.map(b => ({ batch: b, ev: evaluateBatch(b) }))
-          .filter(x => x.ev.statusLabel === "Ready for DPJ")
-          .map(x => { const d = x.ev.maxSecondCheckTime ? diffDays(String(x.ev.maxSecondCheckTime).slice(0, 10), today) : null; return { ...x, age: d === null ? 0 : Math.max(0, d) }; })
+          .filter(x => x.ev.allReceived && x.ev.statusLabel !== "Released")
+          .map(x => { const d = x.ev.maxReceiveTime ? diffDays(String(x.ev.maxReceiveTime).slice(0, 10), today) : null; return { ...x, age: d === null ? 0 : Math.max(0, d) }; })
           .sort((a, c) => c.age - a.age);
         const cnt = document.getElementById("tab-ready-count"); if (cnt) cnt.textContent = String(items.length);
-        const issues = items.filter(x => x.batch.issueOpen).length;
+        const ready = items.filter(x => x.ev.statusLabel === "Ready for DPJ").length;
         const late = items.filter(x => x.age >= 3).length;
         const sum = document.getElementById("ready-summary-badges");
         if (sum) sum.innerHTML = `
-          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800">${items.length} menunggu Save DPJ</span>
-          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">${items.length - issues} tanpa issue</span>
-          ${issues ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-800">${issues} ada issue</span>` : ""}
-          ${late ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-800">${late} menunggu ≥ 3 hari</span>` : ""}`;
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">${items.length} dokumen lengkap, belum Released</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">${items.length - ready} proses check</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800">${ready} siap Save DPJ</span>
+          ${late ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-800">${late} lengkap ≥ 3 hari</span>` : ""}`;
         const btn = document.getElementById("btn-expand-ready");
         if (btn) { btn.classList.toggle("hidden", items.length <= ACTIVITY_COLLAPSED_ROWS); btn.textContent = readyExpanded ? "Ringkas" : `Lihat semua (${items.length})`; }
         listEl.classList.toggle("max-h-[26rem]", readyExpanded);
         listEl.classList.toggle("overflow-y-auto", readyExpanded);
-        if (!items.length) { listEl.innerHTML = `<div class="px-4 py-4 text-xs text-slate-600">Tidak ada batch yang menunggu Save DPJ.</div>`; return; }
+        if (!items.length) { listEl.innerHTML = `<div class="px-4 py-4 text-xs text-slate-600">Tidak ada batch dengan dokumen lengkap yang belum Released.</div>`; return; }
         const visible = readyExpanded ? items : items.slice(0, ACTIVITY_COLLAPSED_ROWS);
         listEl.innerHTML = visible.map(({ batch, ev, age }) => {
           const cls = age >= 7 ? "bg-red-100 text-red-800" : (age >= 3 ? "bg-orange-100 text-orange-800" : "bg-slate-100 text-slate-700");
-          const ageBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${cls}" title="Sejak 2nd Check terakhir ${escapeHtml(String(ev.maxSecondCheckTime || ""))}">${age === 0 ? "hari ini" : age + " hari"} menunggu</span>`;
+          const ageBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${cls}" title="Dokumen wajib terakhir diterima ${escapeHtml(String(ev.maxReceiveTime || ""))}">lengkap ${age === 0 ? "hari ini" : age + " hari lalu"}</span>`;
+          const isReady = ev.statusLabel === "Ready for DPJ";
+          const badge = isReady
+            ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800" title="2nd Check selesai. Released baru terhitung setelah Save DPJ.">Ready for DPJ</span>`
+            : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Proses 1st/2nd Check (${ev.verifiedCount}/${ev.requiredCount})</span>`;
+          const action = isReady
+            ? `<button type="button" onclick="openBatchModal('${escapeHtml(batch.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-purple-600 text-white hover:bg-purple-700 shrink-0 transition" title="Buka Detail Batch untuk mengisi tanggal dan SPV Save DPJ">Save DPJ</button>`
+            : `<button type="button" onclick="openBatchModal('${escapeHtml(batch.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-800 hover:bg-slate-200 shrink-0 transition">Detail</button>`;
           return `
             <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-3.5 py-2.5 hover:bg-slate-50">
               <div class="min-w-0 flex-1 basis-44">
@@ -2666,8 +2677,8 @@
                 ${batchNotesHtml(batch)}
               </div>
               <div class="flex flex-wrap items-center gap-1.5">${docCellsHtml(batch, ev)}</div>
-              <div>${ageBadge}</div>
-              <button type="button" onclick="openBatchModal('${escapeHtml(batch.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-purple-600 text-white hover:bg-purple-700 shrink-0 transition" title="Buka Detail Batch untuk mengisi tanggal dan SPV Save DPJ">Save DPJ</button>
+              <div class="flex flex-col items-start gap-1">${ageBadge}${badge}</div>
+              ${action}
             </div>`;
         }).join("");
       }
