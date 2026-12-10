@@ -6168,7 +6168,7 @@
       window.addEventListener("online", () => { if (currentState !== "error") refreshStatus(); });
       window.addEventListener("offline", () => setStatus("offline"));
 
-      function createSync(name, prefix, bridgeGet, bridgeApply, hookName) {
+      function createSync(name, prefix, bridgeGet, bridgeApply, hookName, soft) {
         const col = collection(db, "workspaces", "main", name);
         const docRef = (id) => doc(db, "workspaces", "main", name, prefix + encodeURIComponent(String(id)));
         const metaRef = doc(db, "workspaces", "main", "meta", name);   // penanda "sudah pernah diinisialisasi"
@@ -6240,9 +6240,9 @@
               .then(() => { pendingCommits--; refreshStatus(); })
               .catch((err) => {
                 pendingCommits--;
-                console.error("Gagal menulis ke Firestore:", err);
-                setStatus("error");
-                toast("Gagal menyimpan ke cloud: " + (err.code || err.message), "error");
+                console.error("Gagal menulis ke Firestore (" + name + "):", err);
+                if (!soft) setStatus("error"); else refreshStatus();
+                toast("Gagal menyimpan ke cloud" + (soft ? " (" + name + ")" : "") + ": " + (err.code || err.message), "error");
               });
           }
         }
@@ -6303,6 +6303,13 @@
 
         onSnapshot(col, handle, (err) => {
           console.error("Snapshot error (" + name + "):", err);
+          if (soft) {
+            // Koleksi tambahan (IPC/Verifikasi): data utama tetap tersinkron; hanya koleksi ini yang tersimpan lokal
+            toast(err.code === "permission-denied"
+              ? "Koleksi “" + name + "” belum diizinkan oleh Firestore Rules — data ini baru tersimpan di perangkat ini. Tambahkan aturan untuk workspaces/main/" + name + "."
+              : "Sinkronisasi “" + name + "” gagal: " + (err.code || err.message), "error");
+            return;
+          }
           setStatus("error");
           toast(err.code === "permission-denied"
             ? "Akses ke cloud ditolak. Periksa Firestore Rules / akun Anda."
@@ -6314,7 +6321,7 @@
       createSync("batches",  "b_", bridge.getBatches,  bridge.applyRemoteBatches,  "onBatchesSaved");
       createSync("products", "p_", bridge.getProducts, bridge.applyRemoteProducts, "onProductsSaved");
       createSync("personnel", "s_", bridge.getPersonnel, bridge.applyRemotePersonnel, "onPersonnelSaved");
-      createSync("activities", "a_", bridge.getActivities, bridge.applyRemoteActivities, "onActivitiesSaved");   // IPC & Verifikasi
+      createSync("activities", "a_", bridge.getActivities, bridge.applyRemoteActivities, "onActivitiesSaved", true);   // IPC & Verifikasi
 
       // Nilai KPI: satu dokumen kecil (meta/kpi_points), sinkron dua arah
       try {
