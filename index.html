@@ -892,18 +892,23 @@
       <section class="bg-white border border-slate-200 rounded-2xl shadow-xs p-4 sm:p-5">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <h2 id="ipc-form-title" class="text-sm font-bold text-slate-900">Catat IPC</h2>
-          <button type="button" onclick="openIpcTypes()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50">Jenis IPC &amp; Bobot</button>
+          <button type="button" onclick="openIpcTypes()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50">Proses IPC &amp; Bobot</button>
         </div>
-        <p id="ipc-type-hint" class="hidden mb-3 px-3 py-2 rounded-xl text-xs font-semibold bg-orange-50 border border-orange-200 text-orange-800">Jenis IPC belum diatur. Admin: klik “Jenis IPC &amp; Bobot” untuk menambah jenis dan bobot poinnya.</p>
+        <p id="ipc-type-hint" class="hidden mb-3 px-3 py-2 rounded-xl text-xs font-semibold bg-orange-50 border border-orange-200 text-orange-800">Proses IPC belum diatur. Admin: klik “Proses IPC &amp; Bobot” untuk menambah proses (mis. Kemas Sekunder), parameter yang dicek, dan bobot poinnya.</p>
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div><label class="block text-[11px] font-bold text-slate-600 mb-1" for="ipc-date">Tanggal</label><input type="date" id="ipc-date" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
           <div><label class="block text-[11px] font-bold text-slate-600 mb-1" for="ipc-time">Jam (opsional)</label><input type="time" id="ipc-time" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
-          <div><label class="block text-[11px] font-bold text-slate-600 mb-1" for="ipc-type">Jenis IPC</label><select id="ipc-type" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"></select></div>
+          <div><label class="block text-[11px] font-bold text-slate-600 mb-1" for="ipc-type">Proses IPC</label><select id="ipc-type" onchange="ipcRenderParams()" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"></select></div>
           <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Pelaksana</label><div id="ipc-pic-wrap"></div></div>
           <div><label class="block text-[11px] font-bold text-slate-600 mb-1" for="ipc-line">Line</label><select id="ipc-line" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="">—</option><option value="1">Line 1</option><option value="2">Line 2</option></select></div>
           <div><label class="block text-[11px] font-bold text-slate-600 mb-1" for="ipc-bets">No. Bets (opsional)</label><input type="text" id="ipc-bets" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
-          <div><label class="block text-[11px] font-bold text-slate-600 mb-1" for="ipc-result">Hasil</label><select id="ipc-result" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="OK">Sesuai</option><option value="NG">Tidak sesuai</option></select></div>
+          <div><label class="block text-[11px] font-bold text-slate-600 mb-1" for="ipc-result">Hasil keseluruhan</label><select id="ipc-result" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="OK">Sesuai</option><option value="NG">Tidak sesuai</option></select></div>
           <div><label class="block text-[11px] font-bold text-slate-600 mb-1" for="ipc-note">Catatan</label><input type="text" id="ipc-note" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
+        </div>
+        <div id="ipc-params-wrap" class="hidden mt-3.5 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Parameter yang dicek selama proses</h3><button type="button" onclick="ipcAddParam()" class="text-xs font-bold text-blue-700 hover:text-blue-900">+ Parameter lain</button></div>
+          <div id="ipc-params" class="flex flex-col gap-2 mt-2.5"></div>
+          <p id="ipc-params-empty" class="hidden mt-2 text-[11px] text-slate-500">Proses ini belum punya parameter baku. Tambahkan lewat “+ Parameter lain”, atau admin dapat menetapkan daftar baku di “Proses IPC &amp; Bobot”.</p>
         </div>
         <div class="flex justify-end gap-2 mt-3.5"><button type="button" id="ipc-cancel" onclick="ipcResetForm()" class="hidden px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50">Batal ubah</button><button type="button" id="ipc-save" onclick="ipcSave()" class="px-5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700">Simpan IPC</button></div>
       </section>
@@ -916,7 +921,7 @@
           <input type="text" id="ipc-f-q" oninput="renderIPCView()" placeholder="Cari no., bets, nama, catatan…" class="px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl" />
         </div>
         <div class="overflow-x-auto border-t border-slate-200"><table class="w-full text-xs"><thead class="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px]"><tr>
-          <th class="py-2 px-4 text-left">No.</th><th class="py-2 px-3 text-left">Waktu</th><th class="py-2 px-3 text-left">Jenis</th><th class="py-2 px-3 text-left">Line</th><th class="py-2 px-3 text-left">No. Bets</th><th class="py-2 px-3 text-left">Pelaksana</th><th class="py-2 px-3 text-left">Hasil</th><th class="py-2 px-3 text-right">Poin</th><th class="py-2 px-3 text-left">Catatan</th><th class="py-2 px-3 text-right">Aksi</th></tr></thead>
+          <th class="py-2 px-4 text-left">No.</th><th class="py-2 px-3 text-left">Waktu</th><th class="py-2 px-3 text-left">Proses</th><th class="py-2 px-3 text-left">Line</th><th class="py-2 px-3 text-left">No. Bets</th><th class="py-2 px-3 text-left">Pelaksana</th><th class="py-2 px-3 text-left">Parameter dicek</th><th class="py-2 px-3 text-left">Hasil</th><th class="py-2 px-3 text-right">Poin</th><th class="py-2 px-3 text-left">Catatan</th><th class="py-2 px-3 text-right">Aksi</th></tr></thead>
           <tbody id="ipc-body" class="divide-y divide-slate-100"></tbody></table></div>
         <p id="ipc-foot" class="px-4 sm:px-5 py-2.5 text-[11px] text-slate-500"></p>
       </section>
@@ -5132,7 +5137,7 @@
       const VER_TRIGGERS = ["Deviasi", "Temuan BRFT", "Komplain", "Permintaan Produksi", "Temuan lapangan lain"];
 
       function normalizeActSettings(o) {
-        const t = Array.isArray(o && o.ipcTypes) ? o.ipcTypes.map(x => ({ id: String(x.id || ""), name: String(x.name || "").trim(), points: Number(x.points) })).filter(x => x.id && x.name && Number.isFinite(x.points) && x.points >= 0) : [];
+        const t = Array.isArray(o && o.ipcTypes) ? o.ipcTypes.map(x => ({ id: String(x.id || ""), name: String(x.name || "").trim(), points: Number(x.points), params: Array.isArray(x.params) ? x.params.map(p => String(p).trim()).filter(Boolean) : [] })).filter(x => x.id && x.name && Number.isFinite(x.points) && x.points >= 0) : [];
         return { ipcTypes: t };
       }
       function loadActivities() {
@@ -5187,17 +5192,48 @@
       function ipcFillTypeSelect(selectedId, fallbackRec) {
         const sel = $a("ipc-type"); if (!sel) return;
         const types = actSettings.ipcTypes.slice();
-        let html = `<option value="">— pilih jenis IPC —</option>` + types.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)} (bobot ${numFmt(t.points)})</option>`).join("");
-        if (fallbackRec && fallbackRec.ipcTypeId && !types.some(t => t.id === fallbackRec.ipcTypeId)) html += `<option value="${escapeHtml(fallbackRec.ipcTypeId)}">${escapeHtml(fallbackRec.ipcTypeName || "")} (jenis sudah dihapus)</option>`;
+        let html = `<option value="">— pilih proses IPC —</option>` + types.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)} (bobot ${numFmt(t.points)})</option>`).join("");
+        if (fallbackRec && fallbackRec.ipcTypeId && !types.some(t => t.id === fallbackRec.ipcTypeId)) html += `<option value="${escapeHtml(fallbackRec.ipcTypeId)}">${escapeHtml(fallbackRec.ipcTypeName || "")} (proses sudah dihapus)</option>`;
         const cur = selectedId !== undefined ? selectedId : sel.value;
         sel.innerHTML = html; sel.value = cur || "";
         const hint = $a("ipc-type-hint"); if (hint) hint.classList.toggle("hidden", types.length > 0);
+      }
+      /* Satu laporan IPC = satu PROSES; di dalamnya beberapa parameter yang dicek selama proses berjalan */
+      function ipcParamRowHtml(p) {
+        const inp = "w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500";
+        return `<div class="grid grid-cols-12 gap-2 items-center" data-prow>
+          <input type="text" data-p="name" value="${escapeHtml(p.name || "")}" placeholder="Nama parameter" class="${inp} col-span-12 sm:col-span-5 font-semibold" />
+          <input type="text" data-p="value" value="${escapeHtml(p.value || "")}" placeholder="Hasil / nilai (opsional)" class="${inp} col-span-8 sm:col-span-4" />
+          <select data-p="result" onchange="ipcRecalcResult()" class="${inp} col-span-3 sm:col-span-2"><option value="OK"${p.result === "NG" ? "" : " selected"}>Sesuai</option><option value="NG"${p.result === "NG" ? " selected" : ""}>Tidak sesuai</option></select>
+          <button type="button" onclick="this.closest('[data-prow]').remove(); ipcRecalcResult()" class="col-span-1 text-red-700 text-lg leading-none" aria-label="Hapus parameter">×</button>
+        </div>`;
+      }
+      function ipcRenderParams(existing) {
+        const wrap = $a("ipc-params-wrap"), box = $a("ipc-params"); if (!wrap) return;
+        const t = actSettings.ipcTypes.find(x => x.id === $a("ipc-type").value);
+        wrap.classList.toggle("hidden", !$a("ipc-type").value);
+        const rows = existing || (t ? t.params.map(n => ({ name: n, value: "", result: "OK" })) : []);
+        box.innerHTML = rows.map(ipcParamRowHtml).join("");
+        $a("ipc-params-empty").classList.toggle("hidden", rows.length > 0);
+        ipcRecalcResult();
+      }
+      function ipcAddParam() { $a("ipc-params").insertAdjacentHTML("beforeend", ipcParamRowHtml({ name: "", value: "", result: "OK" })); $a("ipc-params-empty").classList.add("hidden"); }
+      function ipcReadParams() {
+        return Array.from(document.querySelectorAll("#ipc-params [data-prow]")).map(r => ({
+          name: r.querySelector("[data-p=name]").value.trim(), value: r.querySelector("[data-p=value]").value.trim(), result: r.querySelector("[data-p=result]").value
+        })).filter(p => p.name);
+      }
+      function ipcRecalcResult() {
+        const params = ipcReadParams(), sel = $a("ipc-result"); if (!sel) return;
+        if (params.length) { sel.value = params.some(p => p.result === "NG") ? "NG" : "OK"; sel.disabled = true; sel.title = "Otomatis dari hasil parameter"; }
+        else { sel.disabled = false; sel.title = ""; }
       }
       function ipcResetForm() {
         actEdit.IPC = null;
         if (!$a("ipc-date")) return;
         $a("ipc-date").value = getSystemTodayStr(); $a("ipc-time").value = ""; $a("ipc-line").value = ""; $a("ipc-bets").value = ""; $a("ipc-result").value = "OK"; $a("ipc-note").value = "";
         ipcFillTypeSelect("");
+        ipcRenderParams([]);
         $a("ipc-pic-wrap").innerHTML = picField("ipc-pic", "first", "");
         $a("ipc-form-title").textContent = "Catat IPC";
         $a("ipc-cancel").classList.add("hidden"); $a("ipc-save").textContent = "Simpan IPC";
@@ -5206,7 +5242,7 @@
       function ipcSave() {
         const date = gv("ipc-date"), typeId = gv("ipc-type"), pic = gv("ipc-pic");
         if (!date) return showToast("Tanggal wajib diisi.", "error");
-        if (!typeId) return showToast(actSettings.ipcTypes.length ? "Pilih jenis IPC." : "Jenis IPC belum diatur — klik “Jenis IPC & Bobot”.", "error");
+        if (!typeId) return showToast(actSettings.ipcTypes.length ? "Pilih proses IPC." : "Proses IPC belum diatur — klik “Proses IPC & Bobot”.", "error");
         if (!pic) return showToast("Pilih Pelaksana yang mengerjakan IPC.", "error");
         const editing = actEdit.IPC ? activities.find(a => a.id === actEdit.IPC) : null;
         const t = actSettings.ipcTypes.find(x => x.id === typeId);
@@ -5214,7 +5250,9 @@
         if (!rec) { rec = { id: nextActId("IPC", date), kind: "IPC", createdAt: new Date().toISOString(), createdBy: actUser(), history: [] }; activities.unshift(rec); }
         const typeChanged = !editing || editing.ipcTypeId !== typeId;
         if (typeChanged) { if (!t) return showToast("Jenis IPC tidak ditemukan.", "error"); rec.ipcTypeId = t.id; rec.ipcTypeName = t.name; rec.points = t.points; }   // bobot dikunci saat dicatat
-        Object.assign(rec, { date, time: gv("ipc-time"), line: Number(gv("ipc-line")) || null, batchNo: normalizeBets(gv("ipc-bets")), pic, result: gv("ipc-result") || "OK", note: gv("ipc-note") });
+        const params = ipcReadParams();
+        Object.assign(rec, { date, time: gv("ipc-time"), line: Number(gv("ipc-line")) || null, batchNo: normalizeBets(gv("ipc-bets")), pic, params,
+          result: params.length ? (params.some(p => p.result === "NG") ? "NG" : "OK") : (gv("ipc-result") || "OK"), note: gv("ipc-note") });
         logAct(rec, editing ? "Diubah" : "Dicatat");
         saveActivities(); ipcResetForm(); renderIPCView();
         showToast((editing ? "IPC diperbarui: " : "IPC tercatat: ") + rec.id + " • " + numFmt(rec.points) + " poin.", "success");
@@ -5225,6 +5263,7 @@
         $a("ipc-date").value = rec.date || ""; $a("ipc-time").value = rec.time || ""; $a("ipc-line").value = rec.line || ""; $a("ipc-bets").value = rec.batchNo || "";
         $a("ipc-result").value = rec.result || "OK"; $a("ipc-note").value = rec.note || "";
         ipcFillTypeSelect(rec.ipcTypeId, rec);
+        ipcRenderParams(rec.params || []);
         $a("ipc-pic-wrap").innerHTML = picField("ipc-pic", "first", rec.pic);
         $a("ipc-form-title").textContent = "Ubah IPC " + rec.id; $a("ipc-cancel").classList.remove("hidden"); $a("ipc-save").textContent = "Simpan Perubahan";
         $a("ipc-date").scrollIntoView({ behavior: "smooth", block: "center" });
@@ -5241,7 +5280,7 @@
         const keepT = typeF, keepP = picF;
         const types = Array.from(new Set(all.map(a => a.ipcTypeName).filter(Boolean))).sort();
         const pics = Array.from(new Set(all.map(a => a.pic).filter(Boolean))).sort();
-        $a("ipc-f-type").innerHTML = `<option value="">Semua jenis</option>` + types.map(x => `<option>${escapeHtml(x)}</option>`).join(""); $a("ipc-f-type").value = types.includes(keepT) ? keepT : "";
+        $a("ipc-f-type").innerHTML = `<option value="">Semua proses</option>` + types.map(x => `<option>${escapeHtml(x)}</option>`).join(""); $a("ipc-f-type").value = types.includes(keepT) ? keepT : "";
         $a("ipc-f-pic").innerHTML = `<option value="">Semua Pelaksana</option>` + pics.map(x => `<option>${escapeHtml(x)}</option>`).join(""); $a("ipc-f-pic").value = pics.includes(keepP) ? keepP : "";
         const rows = inMonth.filter(a => (!$a("ipc-f-type").value || a.ipcTypeName === $a("ipc-f-type").value) && (!$a("ipc-f-pic").value || a.pic === $a("ipc-f-pic").value)
           && (!q || (a.id + " " + a.batchNo + " " + a.pic + " " + (a.note || "") + " " + (a.ipcTypeName || "")).toLowerCase().includes(q)))
@@ -5254,37 +5293,40 @@
             <td class="py-2 px-3">${a.line ? "Line " + a.line : "—"}</td>
             <td class="py-2 px-3">${escapeHtml(a.batchNo || "—")}</td>
             <td class="py-2 px-3">${escapeHtml(a.pic || "")}</td>
+            <td class="py-2 px-3 max-w-[260px]">${(a.params || []).length ? (a.params || []).map(p => `<span class="inline-block mr-1 mb-1 px-1.5 py-0.5 rounded-md border text-[10px] font-semibold ${p.result === "NG" ? "bg-red-50 text-red-800 border-red-200" : "bg-slate-50 text-slate-700 border-slate-200"}" title="${escapeHtml(p.name + (p.value ? ": " + p.value : ""))}">${escapeHtml(p.name)} ${p.result === "NG" ? "✗" : "✓"}</span>`).join("") : `<span class="text-slate-300">—</span>`}</td>
             <td class="py-2 px-3">${a.result === "NG" ? `<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-[11px] font-bold">Tidak sesuai</span>` : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Sesuai</span>`}</td>
             <td class="py-2 px-3 text-right font-extrabold text-blue-700">${numFmt(a.points)}</td>
             <td class="py-2 px-3 text-slate-600 max-w-[220px]">${escapeHtml(a.note || "")}</td>
             <td class="py-2 px-3 text-right whitespace-nowrap"><button type="button" onclick="ipcEdit('${escapeHtml(a.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200">Ubah</button> <button type="button" onclick="actDelete('${escapeHtml(a.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-red-50 text-red-700 hover:bg-red-100">Hapus</button></td>
-          </tr>`).join("") : `<tr><td colspan="10" class="py-8 px-4 text-center text-slate-500">Belum ada catatan IPC untuk filter ini.</td></tr>`;
+          </tr>`).join("") : `<tr><td colspan="11" class="py-8 px-4 text-center text-slate-500">Belum ada catatan IPC untuk filter ini.</td></tr>`;
         $a("ipc-foot").textContent = `Menampilkan ${rows.length} dari ${all.length} catatan IPC.`;
       }
       function ipcExportCsv() {
-        const rows = [["No", "Tanggal", "Jam", "Jenis IPC", "Line", "No. Bets", "Pelaksana", "Hasil", "Poin", "Catatan", "Dicatat oleh", "Dicatat pada"]];
-        activities.filter(a => a.kind === "IPC").sort((x, y) => x.date.localeCompare(y.date)).forEach(a => rows.push([a.id, a.date, a.time || "", a.ipcTypeName, a.line || "", a.batchNo || "", a.pic, a.result === "NG" ? "Tidak sesuai" : "Sesuai", a.points, a.note || "", a.createdBy || "", a.createdAt || ""]));
+        const rows = [["No", "Tanggal", "Jam", "Proses IPC", "Line", "No. Bets", "Pelaksana", "Parameter (hasil)", "Hasil", "Poin", "Catatan", "Dicatat oleh", "Dicatat pada"]];
+        activities.filter(a => a.kind === "IPC").sort((x, y) => x.date.localeCompare(y.date)).forEach(a => rows.push([a.id, a.date, a.time || "", a.ipcTypeName, a.line || "", a.batchNo || "", a.pic, (a.params || []).map(p => p.name + ": " + (p.result === "NG" ? "Tidak sesuai" : "Sesuai") + (p.value ? " (" + p.value + ")" : "")).join("; "), a.result === "NG" ? "Tidak sesuai" : "Sesuai", a.points, a.note || "", a.createdBy || "", a.createdAt || ""]));
         actDownloadCsv("ipc-" + getSystemTodayStr() + ".csv", rows);
       }
       /* jenis IPC & bobot (admin) */
       function openIpcTypes() {
-        if (!canManageMaster()) { showToast("Hanya admin yang dapat mengatur jenis IPC.", "error"); return; }
+        if (!canManageMaster()) { showToast("Hanya admin yang dapat mengatur proses IPC.", "error"); return; }
         let m = $a("ipctypes-modal");
         if (!m) { m = document.createElement("div"); m.id = "ipctypes-modal"; m.className = "hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50"; document.body.appendChild(m); }
-        const row = (t) => `<div class="flex items-center gap-2" data-row><input type="text" value="${escapeHtml(t.name)}" placeholder="Nama jenis IPC" data-f="name" class="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-xl" /><input type="number" min="0" step="0.5" value="${t.points === "" ? "" : escapeHtml(String(t.points))}" placeholder="Bobot" data-f="points" class="w-24 px-3 py-2 text-sm border border-slate-300 rounded-xl" /><input type="hidden" data-f="id" value="${escapeHtml(t.id)}" /><button type="button" onclick="this.closest('[data-row]').remove()" class="px-2 py-1 text-red-700 text-lg leading-none" aria-label="Hapus baris">×</button></div>`;
+        const row = (t) => `<div class="rounded-xl border border-slate-200 p-3 flex flex-col gap-2" data-row>
+          <div class="flex items-center gap-2"><input type="text" value="${escapeHtml(t.name)}" placeholder="Nama proses (mis. Kemas Sekunder)" data-f="name" class="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-xl" /><input type="number" min="0" step="0.5" value="${t.points === "" ? "" : escapeHtml(String(t.points))}" placeholder="Bobot" data-f="points" class="w-24 px-3 py-2 text-sm border border-slate-300 rounded-xl" /><input type="hidden" data-f="id" value="${escapeHtml(t.id)}" /><button type="button" onclick="this.closest('[data-row]').remove()" class="px-2 py-1 text-red-700 text-lg leading-none" aria-label="Hapus proses">×</button></div>
+          <textarea data-f="params" rows="3" placeholder="Parameter yang dicek selama proses — satu per baris" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl">${escapeHtml((t.params || []).join("\n"))}</textarea></div>`;
         m.innerHTML = `<div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-          <div class="px-5 py-3.5 bg-slate-900 text-white"><div class="text-sm font-extrabold">Jenis IPC &amp; Bobot Poin</div><div class="text-xs text-slate-300">Bobot dikunci pada IPC saat dicatat; mengubahnya tidak mengubah IPC lama.</div></div>
+          <div class="px-5 py-3.5 bg-slate-900 text-white"><div class="text-sm font-extrabold">Proses IPC &amp; Bobot Poin</div><div class="text-xs text-slate-300">Satu laporan IPC = satu proses, berisi parameter yang dicek. Bobot dikunci saat dicatat; mengubahnya tidak mengubah IPC lama.</div></div>
           <div class="p-5 flex flex-col gap-2.5"><div id="ipct-rows" class="flex flex-col gap-2">${actSettings.ipcTypes.map(row).join("")}</div>
-            <button type="button" id="ipct-add" class="self-start text-xs font-bold text-blue-700 hover:text-blue-900">+ Tambah jenis</button></div>
+            <button type="button" id="ipct-add" class="self-start text-xs font-bold text-blue-700 hover:text-blue-900">+ Tambah proses</button></div>
           <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2"><button type="button" onclick="document.getElementById('ipctypes-modal').classList.add('hidden')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300">Batal</button><button type="button" id="ipct-save" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700">Simpan</button></div></div>`;
-        $a("ipct-add").onclick = () => $a("ipct-rows").insertAdjacentHTML("beforeend", row({ id: "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: "", points: "" }));
+        $a("ipct-add").onclick = () => $a("ipct-rows").insertAdjacentHTML("beforeend", row({ id: "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: "", points: "", params: [] }));
         $a("ipct-save").onclick = () => {
-          const list = Array.from(m.querySelectorAll("[data-row]")).map(r => ({ id: r.querySelector('[data-f=id]').value, name: r.querySelector('[data-f=name]').value.trim(), points: r.querySelector('[data-f=points]').value }));
+          const list = Array.from(m.querySelectorAll("[data-row]")).map(r => ({ id: r.querySelector('[data-f=id]').value, name: r.querySelector('[data-f=name]').value.trim(), points: r.querySelector('[data-f=points]').value, params: r.querySelector('[data-f=params]').value.split(/\n/).map(x => x.trim()).filter(Boolean) }));
           const bad = list.find(x => x.name && !(x.points !== "" && Number.isFinite(Number(x.points)) && Number(x.points) >= 0));
           if (bad) return showToast("Bobot “" + bad.name + "” harus berupa angka 0 atau lebih.", "error");
           actSettings = normalizeActSettings({ ipcTypes: list.filter(x => x.name) });
           saveActSettings(); m.classList.add("hidden"); ipcFillTypeSelect(); renderIPCView();
-          showToast("Jenis IPC & bobot disimpan.", "success");
+          showToast("Proses IPC, parameter, dan bobot disimpan.", "success");
         };
         m.classList.remove("hidden");
       }
@@ -5398,7 +5440,7 @@
       }
 
       window.openDocModal = openDocModal;
-      window.ipcSave = ipcSave; window.ipcEdit = ipcEdit; window.ipcResetForm = ipcResetForm; window.renderIPCView = renderIPCView; window.ipcExportCsv = ipcExportCsv; window.openIpcTypes = openIpcTypes;
+      window.ipcRenderParams = ipcRenderParams; window.ipcAddParam = ipcAddParam; window.ipcRecalcResult = ipcRecalcResult; window.ipcSave = ipcSave; window.ipcEdit = ipcEdit; window.ipcResetForm = ipcResetForm; window.renderIPCView = renderIPCView; window.ipcExportCsv = ipcExportCsv; window.openIpcTypes = openIpcTypes;
       window.verSave = verSave; window.verEdit = verEdit; window.verClose = verClose; window.verRate = verRate; window.verResetForm = verResetForm; window.renderVerView = renderVerView; window.verExportCsv = verExportCsv;
       window.actDelete = actDelete;
       window.onMpOwnerInput = onMpOwnerInput;
