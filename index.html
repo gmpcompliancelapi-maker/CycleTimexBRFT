@@ -6147,16 +6147,26 @@
         setStatus("local");
         return;
       }
-      const { initializeFirestore, memoryLocalCache,
+      const { initializeFirestore, memoryLocalCache, persistentLocalCache, persistentMultipleTabManager,
               collection, doc, onSnapshot, writeBatch, setDoc, getDocFromServer, serverTimestamp, deleteField, runTransaction } = fs;
 
       let db;
       try {
         // Cache di memori saja (bukan IndexedDB): tidak ada cache lama/kunci antar-tab yang bisa macet.
         // Salinan lokal aplikasi tetap disimpan di localStorage.
-        db = initializeFirestore(app, { localCache: memoryLocalCache(), experimentalAutoDetectLongPolling: true });
+        // HEMAT READS: cache persisten (IndexedDB). Saat halaman dibuka/di-refresh, dokumen yang tidak berubah
+        // diambil dari cache lokal (tidak dihitung read) -- hanya dokumen yang berubah yang ditagih.
+        db = initializeFirestore(app, {
+          localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+          experimentalAutoDetectLongPolling: true
+        });
       } catch (e) {
-        db = fs.getFirestore(app);
+        try {
+          // Cadangan bila IndexedDB tidak tersedia: cache memori (perilaku lama)
+          db = initializeFirestore(app, { localCache: memoryLocalCache(), experimentalAutoDetectLongPolling: true });
+        } catch (e2) {
+          db = fs.getFirestore(app);
+        }
       }
 
       let pendingCommits = 0;
@@ -6172,7 +6182,14 @@
         const col = collection(db, "workspaces", "main", name);
         const docRef = (id) => doc(db, "workspaces", "main", name, prefix + encodeURIComponent(String(id)));
         const metaRef = doc(db, "workspaces", "main", "meta", name);   // penanda "sudah pernah diinisialisasi"
-        const writeMarker = () => setDoc(metaRef, { initialized: true, updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
+        const markerKey = "ct_marker_" + name;
+        const writeMarker = () => {
+          // Cukup sekali per perangkat (sebelumnya menulis setiap kali halaman dibuka)
+          try { if (localStorage.getItem(markerKey)) return; } catch (e) {}
+          setDoc(metaRef, { initialized: true, updatedAt: serverTimestamp() }, { merge: true })
+            .then(() => { try { localStorage.setItem(markerKey, "1"); } catch (e) {} })
+            .catch(() => {});
+        };
         let initializing = false;
         let lastSnap = null;
         const known = new Map();   // id -> { o, json }  (kondisi terakhir yang diketahui di cloud, termasuk antrian lokal)
