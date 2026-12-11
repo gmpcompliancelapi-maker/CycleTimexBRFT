@@ -847,34 +847,37 @@
 
       </div>
     <div data-view="copybr" class="hidden flex flex-col gap-5">
-      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <section class="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <div class="bg-white border border-slate-200 rounded-2xl p-4"><div class="text-[11px] font-bold uppercase tracking-wider text-orange-700">Belum disalin</div><div id="cbv-n-todo" class="text-2xl font-extrabold text-slate-900">0</div><div class="text-xs text-slate-500">Released, menunggu Pelaksana</div></div>
         <div class="bg-white border border-slate-200 rounded-2xl p-4"><div class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Menunggu diperiksa</div><div id="cbv-n-copied" class="text-2xl font-extrabold text-slate-900">0</div><div class="text-xs text-slate-500">Sudah disalin, menunggu OFC/SPV</div></div>
-        <div class="bg-white border border-slate-200 rounded-2xl p-4"><div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Selesai</div><div id="cbv-n-done" class="text-2xl font-extrabold text-slate-900">0</div><div class="text-xs text-slate-500">Disalin &amp; diperiksa</div></div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4"><div class="text-[11px] font-bold uppercase tracking-wider text-purple-700">Menunggu kirim ke PC</div><div id="cbv-n-checked" class="text-2xl font-extrabold text-slate-900">0</div><div class="text-xs text-slate-500">Sudah diperiksa, belum dikirim</div></div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4"><div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Selesai</div><div id="cbv-n-done" class="text-2xl font-extrabold text-slate-900">0</div><div class="text-xs text-slate-500">Terkirim ke PC</div></div>
         <div class="bg-white border border-slate-200 rounded-2xl p-4"><div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Menunggu Release</div><div id="cbv-n-wait" class="text-2xl font-extrabold text-slate-900">0</div><div class="text-xs text-slate-500">Belum bisa disalin</div></div>
       </section>
       <section class="bg-white border border-slate-200 rounded-2xl shadow-xs">
         <div class="px-4 sm:px-5 pt-4 flex flex-wrap items-end justify-between gap-3">
-          <div><h2 class="text-sm font-bold text-slate-900">Daftar Copy Bets Record</h2><p class="text-xs text-slate-500">Batch produk yang wajib salinan BR. Pelaksana menyalin, lalu OFC/SPV memeriksa — dikerjakan setelah Released.</p></div>
+          <div><h2 class="text-sm font-bold text-slate-900">Daftar Copy Bets Record</h2><p class="text-xs text-slate-500">Batch produk yang wajib salinan BR. Petugas ditunjuk otomatis bergiliran: Pelaksana menyalin, OFC/SPV memeriksa, lalu dikirim ke PC — dikerjakan setelah Released.</p></div>
           <button type="button" onclick="cbvExportCsv()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition">Ekspor (CSV)</button>
         </div>
-        <div class="px-4 sm:px-5 py-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div class="px-4 sm:px-5 py-3 grid grid-cols-1 sm:grid-cols-4 gap-2.5">
           <input type="text" id="cbv-search" oninput="renderCopyBRView()" placeholder="Cari No. Bets, produk, atau pemilik…" class="px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20" />
           <select id="cbv-status" onchange="renderCopyBRView()" class="px-3 py-2 text-xs font-medium bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none">
-            <option value="OPEN">Belum selesai (disalin &amp; diperiksa)</option>
+            <option value="OPEN">Belum selesai (salin / periksa / kirim PC)</option>
             <option value="ALL">Semua</option>
             <option value="TODO">Belum disalin</option>
             <option value="COPIED">Menunggu diperiksa</option>
+            <option value="CHECKED">Menunggu kirim ke PC</option>
             <option value="DONE">Selesai</option>
             <option value="WAIT">Menunggu Release</option>
           </select>
           <select id="cbv-owner" onchange="renderCopyBRView()" class="px-3 py-2 text-xs font-medium bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none"><option value="">Semua pemilik</option></select>
+          <select id="cbv-person" onchange="renderCopyBRView()" class="px-3 py-2 text-xs font-medium bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none"><option value="">Semua petugas</option></select>
         </div>
         <div class="overflow-x-auto border-t border-slate-200">
           <table class="w-full text-xs">
             <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px]"><tr>
               <th class="py-2 px-4 text-left">No. Bets &amp; Produk</th><th class="py-2 px-3 text-left">Pemilik</th><th class="py-2 px-3 text-left">Released</th>
-              <th class="py-2 px-3 text-left">Disalin (Pelaksana)</th><th class="py-2 px-3 text-left">Diperiksa (OFC/SPV)</th><th class="py-2 px-3 text-left">Status</th><th class="py-2 px-3 text-right">Aksi</th>
+              <th class="py-2 px-3 text-left">Disalin (Pelaksana)</th><th class="py-2 px-3 text-left">Diperiksa (OFC/SPV)</th><th class="py-2 px-3 text-left">Kirim ke PC</th><th class="py-2 px-3 text-left">Status</th><th class="py-2 px-3 text-right">Aksi</th>
             </tr></thead>
             <tbody id="cbv-body" class="divide-y divide-slate-100"></tbody>
           </table>
@@ -2661,6 +2664,7 @@
       }
 
       function renderDashboard() {
+        autoAssignCopyBR();
         if (currentView === "input") { renderTodayCompleteList(); renderReadyList(); }
         if (currentView === "input") {
           renderMatrixTable(getFilteredBatches());
@@ -4936,7 +4940,7 @@
         const cb = document.getElementById("mp-copybr");
         if (cb) cb.checked = !!o && !/LAPI/.test(o);
       }
-      function emptyCopyBR() { return { required: true, copyDate: "", copyPic: "", checkDate: "", checkPic: "", note: "" }; }
+      function emptyCopyBR() { return { required: true, copyAssignee: "", checkAssignee: "", assignedAt: "", copyDate: "", copyPic: "", checkDate: "", checkPic: "", sentPcDate: "", note: "" }; }
       function productRequiresCopyBR(batch) {
         const nm = String(batch.productName || "").trim().toUpperCase();
         return !!nm && masterProducts.some(p => p.copyBR && String(p.name || "").trim().toUpperCase() === nm);
@@ -4944,7 +4948,8 @@
       function copyBRStatus(batch) {
         const c = batch.copyBR;
         if (!c || !c.required) return "NONE";
-        if (c.checkDate && c.checkPic) return "DONE";
+        if (c.sentPcDate && c.checkDate && c.checkPic) return "DONE";
+        if (c.checkDate && c.checkPic) return "CHECKED";
         if (c.copyDate && c.copyPic) return "COPIED";
         return "TODO";
       }
@@ -4960,9 +4965,10 @@
         const c = batch.copyBR, released = ev.statusLabel === "Released", st = copyBRStatus(batch);
         let cls, txt, tip;
         if (!released) { cls = "bg-slate-50 text-slate-400 border border-dashed border-slate-300"; txt = "setelah Released"; tip = "Copy BR dikerjakan setelah batch Released"; }
-        else if (st === "DONE") { cls = "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"; txt = "✓"; tip = `Disalin ${c.copyDate} oleh ${c.copyPic}; diperiksa ${c.checkDate} oleh ${c.checkPic}`; }
-        else if (st === "COPIED") { cls = "bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100"; txt = "periksa"; tip = `Disalin ${c.copyDate} oleh ${c.copyPic} — menunggu pemeriksaan OFC/SPV`; }
-        else { cls = "bg-orange-100 text-orange-800 border border-orange-300 hover:bg-orange-200"; txt = "belum disalin"; tip = "Batch sudah Released — salinan Bets Record belum dibuat"; }
+        else if (st === "DONE") { cls = "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"; txt = "✓"; tip = `Disalin ${c.copyDate} oleh ${c.copyPic}; diperiksa ${c.checkDate} oleh ${c.checkPic}; dikirim ke PC ${c.sentPcDate}`; }
+        else if (st === "CHECKED") { cls = "bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100"; txt = "kirim PC"; tip = `Diperiksa ${c.checkDate} oleh ${c.checkPic} — menunggu dikirim ke PC`; }
+        else if (st === "COPIED") { cls = "bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100"; txt = "periksa"; tip = `Disalin ${c.copyDate} oleh ${c.copyPic} — menunggu pemeriksaan ${c.checkAssignee ? c.checkAssignee + " (OFC/SPV)" : "OFC/SPV"}`; }
+        else { cls = "bg-orange-100 text-orange-800 border border-orange-300 hover:bg-orange-200"; txt = "belum disalin"; tip = "Batch sudah Released — salinan Bets Record belum dibuat" + (c.copyAssignee ? " • giliran: " + c.copyAssignee : ""); }
         if (c.note) tip += " — " + c.note;
         return `<div class="inline-flex items-center gap-1 p-1 rounded-xl bg-orange-50/60 border border-orange-200"><span class="text-[10px] font-extrabold text-orange-700 px-1">COPY BR</span><button type="button" title="${escapeHtml(tip)}" onclick="openCopyBR('${id}')" class="px-2 py-0.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition ${cls}">${txt}</button></div>`;
       }
@@ -4982,9 +4988,9 @@
       function renderCopyBRView() {
         const body = document.getElementById("cbv-body"); if (!body) return;
         const all = cbRows();
-        const cnt = { TODO: 0, COPIED: 0, DONE: 0, WAIT: 0 };
+        const cnt = { TODO: 0, COPIED: 0, CHECKED: 0, DONE: 0, WAIT: 0 };
         all.forEach(r => { cnt[r.st] = (cnt[r.st] || 0) + 1; });
-        ["todo", "copied", "done", "wait"].forEach(k => { const el = document.getElementById("cbv-n-" + k); if (el) el.textContent = cnt[k.toUpperCase()] || 0; });
+        ["todo", "copied", "checked", "done", "wait"].forEach(k => { const el = document.getElementById("cbv-n-" + k); if (el) el.textContent = cnt[k.toUpperCase()] || 0; });
         // daftar pemilik untuk filter
         const ownSel = document.getElementById("cbv-owner"), curOwn = ownSel.value;
         const owners = Array.from(new Set(all.map(r => r.owner).filter(Boolean))).sort();
@@ -4992,44 +4998,54 @@
           ownSel.innerHTML = `<option value="">Semua pemilik</option>` + owners.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join("");
           ownSel.value = owners.includes(curOwn) ? curOwn : "";
         }
+        const perSel = document.getElementById("cbv-person"), curPer = perSel.value;
+        const people = Array.from(new Set(all.flatMap(r => [r.b.copyBR.copyAssignee, r.b.copyBR.checkAssignee, r.b.copyBR.copyPic, r.b.copyBR.checkPic]).filter(Boolean))).sort((x, y) => x.localeCompare(y, "id"));
+        if (perSel.options.length - 1 !== people.length || people.some((o, i) => perSel.options[i + 1].value !== o)) {
+          perSel.innerHTML = `<option value="">Semua petugas</option>` + people.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join("");
+          perSel.value = people.includes(curPer) ? curPer : "";
+        }
         const q = (document.getElementById("cbv-search").value || "").trim().toLowerCase();
-        const stF = document.getElementById("cbv-status").value, ownF = ownSel.value;
-        const order = { TODO: 0, COPIED: 1, WAIT: 2, DONE: 3 };
+        const stF = document.getElementById("cbv-status").value, ownF = ownSel.value, perF = perSel.value;
+        const order = { TODO: 0, COPIED: 1, CHECKED: 2, WAIT: 3, DONE: 4 };
         const rows = all.filter(r => {
-          if (stF === "OPEN" && !(r.st === "TODO" || r.st === "COPIED")) return false;
+          if (stF === "OPEN" && !(r.st === "TODO" || r.st === "COPIED" || r.st === "CHECKED")) return false;
           if (stF !== "OPEN" && stF !== "ALL" && r.st !== stF) return false;
           if (ownF && r.owner !== ownF) return false;
+          if (perF) { const c = r.b.copyBR; if (![c.copyAssignee, c.checkAssignee, c.copyPic, c.checkPic].includes(perF)) return false; }
           const hay = (String(r.b.batchNo || "") + " " + (r.b.productName || r.b.batchName || "") + " " + r.owner).toLowerCase();
           return !q || hay.includes(q);
         }).sort((x, y) => order[x.st] - order[y.st] || String(x.b.dpjTime || "9999").localeCompare(String(y.b.dpjTime || "9999")));
         const badge = (st) => ({
           TODO: `<span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[11px] font-bold">Belum disalin</span>`,
           COPIED: `<span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[11px] font-bold">Menunggu diperiksa</span>`,
+          CHECKED: `<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[11px] font-bold">Menunggu kirim ke PC</span>`,
           DONE: `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Selesai</span>`,
           WAIT: `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">Menunggu Release</span>`
         })[st];
-        const person = (d, p) => d ? `<div class="font-semibold text-slate-800">${escapeHtml(d)}</div><div class="text-slate-500">${escapeHtml(p || "")}</div>` : `<span class="text-slate-300">—</span>`;
+        const person = (d, p, assigned) => d ? `<div class="font-semibold text-slate-800">${escapeHtml(d)}</div><div class="text-slate-500">${escapeHtml(p || "")}</div>`
+          : (assigned ? `<div class="text-slate-400">belum</div><div class="text-[11px] text-orange-700 font-semibold" title="Ditugaskan otomatis (giliran)">Giliran: ${escapeHtml(assigned)}</div>` : `<span class="text-slate-300">—</span>`);
         body.innerHTML = rows.length ? rows.map(r => {
           const c = r.b.copyBR;
-          const age = (r.st === "TODO" || r.st === "COPIED") && r.days !== null ? `<div class="text-[10px] ${r.days >= 7 ? "text-red-600 font-bold" : "text-orange-600"}">${r.days} hari sejak Released</div>` : "";
-          const act = r.st === "WAIT" ? `<span class="text-slate-300">—</span>` : `<button type="button" onclick="openCopyBR('${escapeHtml(r.b.id)}')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold ${r.st === "DONE" ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-orange-600 text-white hover:bg-orange-700"}">${r.st === "DONE" ? "Lihat" : (r.st === "COPIED" ? "Periksa" : "Isi")}</button>`;
+          const age = (r.st === "TODO" || r.st === "COPIED" || r.st === "CHECKED") && r.days !== null ? `<div class="text-[10px] ${r.days >= 7 ? "text-red-600 font-bold" : "text-orange-600"}">${r.days} hari sejak Released</div>` : "";
+          const act = r.st === "WAIT" ? `<span class="text-slate-300">—</span>` : `<button type="button" onclick="openCopyBR('${escapeHtml(r.b.id)}')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold ${r.st === "DONE" ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-orange-600 text-white hover:bg-orange-700"}">${r.st === "DONE" ? "Lihat" : (r.st === "CHECKED" ? "Kirim PC" : (r.st === "COPIED" ? "Periksa" : "Isi"))}</button>`;
           return `<tr class="hover:bg-slate-50 align-top">
             <td class="py-2.5 px-4"><div class="font-extrabold text-slate-900">${escapeHtml(batchLabel(r.b))}</div><div class="text-slate-500">${escapeHtml(r.b.productName || String(r.b.batchName || "").split(" — Bets ")[0])}</div></td>
             <td class="py-2.5 px-3">${r.owner ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-bold whitespace-nowrap">${escapeHtml(r.owner)}</span>` : `<span class="text-slate-300">—</span>`}</td>
             <td class="py-2.5 px-3 whitespace-nowrap">${r.b.dpjTime ? escapeHtml(r.b.dpjTime) : `<span class="text-slate-300">—</span>`}${age}</td>
-            <td class="py-2.5 px-3">${person(c.copyDate, c.copyPic)}</td>
-            <td class="py-2.5 px-3">${person(c.checkDate, c.checkPic)}</td>
+            <td class="py-2.5 px-3">${person(c.copyDate, c.copyPic, r.st === "WAIT" ? "" : c.copyAssignee)}</td>
+            <td class="py-2.5 px-3">${person(c.checkDate, c.checkPic, r.st === "WAIT" ? "" : c.checkAssignee)}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${c.sentPcDate ? `<div class="font-semibold text-slate-800">${escapeHtml(c.sentPcDate)}</div>` : `<span class="text-slate-300">—</span>`}</td>
             <td class="py-2.5 px-3">${badge(r.st)}${c.note ? `<div class="text-[10px] text-slate-500 mt-1 max-w-[180px]">${escapeHtml(c.note)}</div>` : ""}</td>
             <td class="py-2.5 px-3 text-right">${act}</td>
           </tr>`;
-        }).join("") : `<tr><td colspan="7" class="py-8 px-4 text-center text-slate-500">Tidak ada batch yang sesuai. Produk yang wajib salinan BR ditandai di Master Data → Produk.</td></tr>`;
+        }).join("") : `<tr><td colspan="8" class="py-8 px-4 text-center text-slate-500">Tidak ada batch yang sesuai. Produk yang wajib salinan BR ditandai di Master Data → Produk.</td></tr>`;
         document.getElementById("cbv-foot").textContent = `Menampilkan ${rows.length} dari ${all.length} batch dengan Copy BR.`;
       }
       function cbvExportCsv() {
-        const lab = { TODO: "Belum disalin", COPIED: "Menunggu diperiksa", DONE: "Selesai", WAIT: "Menunggu Release" };
+        const lab = { TODO: "Belum disalin", COPIED: "Menunggu diperiksa", CHECKED: "Menunggu kirim ke PC", DONE: "Selesai", WAIT: "Menunggu Release" };
         const q = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
-        const lines = [["No. Bets", "Produk", "Pemilik", "Released", "Tgl Salin", "Disalin oleh", "Tgl Periksa", "Diperiksa oleh", "Status", "Catatan"].map(q).join(",")];
-        cbRows().forEach(r => { const c = r.b.copyBR; lines.push([batchLabel(r.b), r.b.productName || "", r.owner, r.b.dpjTime || "", c.copyDate, c.copyPic, c.checkDate, c.checkPic, lab[r.st], c.note].map(q).join(",")); });
+        const lines = [["No. Bets", "Produk", "Pemilik", "Released", "Giliran salin", "Giliran periksa", "Tgl Salin", "Disalin oleh", "Tgl Periksa", "Diperiksa oleh", "Tgl Kirim ke PC", "Status", "Catatan"].map(q).join(",")];
+        cbRows().forEach(r => { const c = r.b.copyBR; lines.push([batchLabel(r.b), r.b.productName || "", r.owner, r.b.dpjTime || "", c.copyAssignee || "", c.checkAssignee || "", c.copyDate, c.copyPic, c.checkDate, c.checkPic, c.sentPcDate || "", lab[r.st], c.note].map(q).join(",")); });
         const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
         const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "daftar-copy-br-" + getSystemTodayStr() + ".csv";
         document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -5037,6 +5053,36 @@
       function updateCopyBRNavCount() {
         const n = batches.filter(b => copyBROutstanding(b)).length;
         document.querySelectorAll("[data-copybr-count]").forEach(el => { el.textContent = n; el.classList.toggle("hidden", !n); });
+      }
+      /* Penugasan otomatis bergilir: orang yang paling lama tidak mendapat tugas didahulukan.
+         Salin -> Pelaksana (peran First Check); Periksa -> OFC/SPV (peran Second Check). Dihitung dari data batch sehingga sama di semua perangkat. */
+      function pickRotation(names, field, exclude) {
+        const last = new Map(names.map(n => [normName(n), ""]));
+        batches.forEach(b => {
+          const c = b.copyBR; if (!c || !c.assignedAt || !c[field]) return;
+          const k = normName(c[field]);
+          if (last.has(k) && String(c.assignedAt) > last.get(k)) last.set(k, String(c.assignedAt));
+        });
+        const cand = names.filter(n => normName(n) !== normName(exclude || ""));
+        const pool = cand.length ? cand : names;
+        return pool.slice().sort((a, c) => String(last.get(normName(a))).localeCompare(String(last.get(normName(c)))) || a.localeCompare(c, "id"))[0] || "";
+      }
+      function autoAssignCopyBR() {
+        const pending = batches.filter(b => b.copyBR && b.copyBR.required && !b.copyBR.copyAssignee && !b.copyBR.copyDate);
+        if (!pending.length) return;
+        const copiers = personnelFor("first").map(p => p.name), checkers = personnelFor("second").map(p => p.name);
+        if (!copiers.length && !checkers.length) return;
+        let changed = false, i = 0;
+        const base = Date.now();
+        pending.forEach(b => {
+          if (evaluateBatch(b).statusLabel !== "Released") return;
+          const c = b.copyBR;
+          c.copyAssignee = pickRotation(copiers, "copyAssignee", "");
+          c.checkAssignee = pickRotation(checkers, "checkAssignee", c.copyAssignee);
+          c.assignedAt = new Date(base + (i++)).toISOString();
+          changed = true;
+        });
+        if (changed) saveBatches();
       }
       function enableCopyBR(batchId) {
         const b = batches.find(x => x.id === batchId); if (!b) return;
@@ -5078,16 +5124,29 @@
               <div class="text-xs text-orange-200">Batch ${escapeHtml(batchLabel(b))} • ${escapeHtml(batchProductText(b))} • Released ${escapeHtml(b.dpjTime || "")}</div>
             </div>
             <div class="p-5 flex flex-col gap-4">
+              <div class="rounded-xl border border-orange-200 bg-orange-50/60 p-3.5 flex flex-col gap-2.5">
+                <div class="text-xs font-extrabold uppercase tracking-wider text-orange-800">Penugasan (giliran otomatis)</div>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Menyalin — Pelaksana</label>${picField("cb-copy-assignee", "first", c.copyAssignee)}</div>
+                  <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Memeriksa — OFC / SPV</label>${picField("cb-check-assignee", "second", c.checkAssignee)}</div>
+                </div>
+                <p class="text-[11px] text-slate-500">Dipilih otomatis bergiliran. Bila yang bertugas berhalangan, ganti di sini; isian di bawah mengikuti siapa yang benar-benar mengerjakan.</p>
+              </div>
               <div class="rounded-xl border border-slate-200 p-3.5 flex flex-col gap-3">
                 <div class="text-xs font-extrabold uppercase tracking-wider text-slate-700">1. Disalin oleh Pelaksana</div>
                 <div><label class="block text-xs font-bold text-slate-600 mb-1">Tanggal salin</label>${dateF("cb-copy-date", c.copyDate)}</div>
-                <div><label class="block text-xs font-bold text-slate-600 mb-1">Disalin oleh (Pelaksana)</label>${picField("cb-copy-pic", "first", c.copyPic)}</div>
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Disalin oleh (Pelaksana) <span class="font-medium text-slate-400">— kosong = petugas giliran</span></label>${picField("cb-copy-pic", "first", c.copyPic)}</div>
               </div>
               <div class="rounded-xl border border-slate-200 p-3.5 flex flex-col gap-3">
                 <div class="text-xs font-extrabold uppercase tracking-wider text-slate-700">2. Diperiksa oleh OFC / SPV</div>
                 <div><label class="block text-xs font-bold text-slate-600 mb-1">Tanggal periksa</label>${dateF("cb-check-date", c.checkDate)}</div>
-                <div><label class="block text-xs font-bold text-slate-600 mb-1">Diperiksa oleh (OFC / SPV)</label>${picField("cb-check-pic", "second", c.checkPic)}</div>
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Diperiksa oleh (OFC / SPV) <span class="font-medium text-slate-400">— kosong = petugas giliran</span></label>${picField("cb-check-pic", "second", c.checkPic)}</div>
                 <p class="text-[11px] text-slate-500">Pemeriksa harus orang yang berbeda dari penyalin.</p>
+              </div>
+              <div class="rounded-xl border border-slate-200 p-3.5 flex flex-col gap-3">
+                <div class="text-xs font-extrabold uppercase tracking-wider text-slate-700">3. Dikirim ke PC</div>
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Tanggal kirim ke PC</label>${dateF("cb-sent-date", c.sentPcDate)}</div>
+                <p class="text-[11px] text-slate-500">Diisi setelah salinan diperiksa. Copy BR dinyatakan selesai begitu terkirim ke PC.</p>
               </div>
               <div><label class="block text-xs font-bold text-slate-600 mb-1">Catatan (opsional)</label><input type="text" id="cb-note" value="${escapeHtml(c.note || "")}" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500" /></div>
             </div>
@@ -5106,17 +5165,23 @@
       function saveCopyBR() {
         const b = batches.find(x => x.id === copyBREditing); if (!b || !b.copyBR) { closeCopyBR(); return; }
         const g = id => (document.getElementById(id).value || "").trim();
-        const copyDate = g("cb-copy-date"), copyPic = g("cb-copy-pic"), checkDate = g("cb-check-date"), checkPic = g("cb-check-pic");
+        const copyDate = g("cb-copy-date"), checkDate = g("cb-check-date"), sentPcDate = g("cb-sent-date");
+        // Nama dikosongkan = dikerjakan oleh petugas yang ditugaskan (giliran)
+        let copyPic = g("cb-copy-pic"), checkPic = g("cb-check-pic");
+        if (copyDate && !copyPic) copyPic = g("cb-copy-assignee");
+        if (checkDate && !checkPic) checkPic = g("cb-check-assignee");
         const err = (m) => showToast(m, "error");
         if (!!copyDate !== !!copyPic) return err("Tanggal salin dan nama penyalin harus diisi bersamaan.");
         if (!!checkDate !== !!checkPic) return err("Tanggal periksa dan nama pemeriksa harus diisi bersamaan.");
         if (checkDate && !copyDate) return err("Salinan harus ada lebih dulu sebelum diperiksa.");
         if (copyDate && b.dpjTime && copyDate < b.dpjTime) return err("Copy BR dikerjakan setelah Released (" + b.dpjTime + ").");
         if (checkDate && checkDate < copyDate) return err("Tanggal periksa tidak boleh sebelum tanggal salin.");
+        if (sentPcDate && !checkDate) return err("Kirim ke PC dilakukan setelah salinan diperiksa.");
+        if (sentPcDate && sentPcDate < checkDate) return err("Tanggal kirim ke PC tidak boleh sebelum tanggal periksa.");
         if (checkPic && copyPic && normName(checkPic).toLowerCase() === normName(copyPic).toLowerCase()) return err("Pemeriksa harus orang yang berbeda dari penyalin.");
-        b.copyBR = { required: true, copyDate, copyPic, checkDate, checkPic, note: g("cb-note") };
+        b.copyBR = Object.assign({}, b.copyBR, { required: true, copyAssignee: g("cb-copy-assignee"), checkAssignee: g("cb-check-assignee"), copyDate, copyPic, checkDate, checkPic, sentPcDate, note: g("cb-note") });
         saveBatches(); closeCopyBR(); renderDashboard();
-        showToast(copyBRStatus(b) === "DONE" ? "Copy BR selesai (sudah diperiksa)." : "Copy BR disimpan.", "success");
+        showToast(copyBRStatus(b) === "DONE" ? "Copy BR selesai (sudah dikirim ke PC)." : "Copy BR disimpan.", "success");
       }
       function removeCopyBR() {
         const b = batches.find(x => x.id === copyBREditing); if (!b) return;
@@ -6147,26 +6212,16 @@
         setStatus("local");
         return;
       }
-      const { initializeFirestore, memoryLocalCache, persistentLocalCache, persistentMultipleTabManager,
+      const { initializeFirestore, memoryLocalCache,
               collection, doc, onSnapshot, writeBatch, setDoc, getDocFromServer, serverTimestamp, deleteField, runTransaction } = fs;
 
       let db;
       try {
         // Cache di memori saja (bukan IndexedDB): tidak ada cache lama/kunci antar-tab yang bisa macet.
         // Salinan lokal aplikasi tetap disimpan di localStorage.
-        // HEMAT READS: cache persisten (IndexedDB). Saat halaman dibuka/di-refresh, dokumen yang tidak berubah
-        // diambil dari cache lokal (tidak dihitung read) -- hanya dokumen yang berubah yang ditagih.
-        db = initializeFirestore(app, {
-          localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
-          experimentalAutoDetectLongPolling: true
-        });
+        db = initializeFirestore(app, { localCache: memoryLocalCache(), experimentalAutoDetectLongPolling: true });
       } catch (e) {
-        try {
-          // Cadangan bila IndexedDB tidak tersedia: cache memori (perilaku lama)
-          db = initializeFirestore(app, { localCache: memoryLocalCache(), experimentalAutoDetectLongPolling: true });
-        } catch (e2) {
-          db = fs.getFirestore(app);
-        }
+        db = fs.getFirestore(app);
       }
 
       let pendingCommits = 0;
@@ -6182,14 +6237,7 @@
         const col = collection(db, "workspaces", "main", name);
         const docRef = (id) => doc(db, "workspaces", "main", name, prefix + encodeURIComponent(String(id)));
         const metaRef = doc(db, "workspaces", "main", "meta", name);   // penanda "sudah pernah diinisialisasi"
-        const markerKey = "ct_marker_" + name;
-        const writeMarker = () => {
-          // Cukup sekali per perangkat (sebelumnya menulis setiap kali halaman dibuka)
-          try { if (localStorage.getItem(markerKey)) return; } catch (e) {}
-          setDoc(metaRef, { initialized: true, updatedAt: serverTimestamp() }, { merge: true })
-            .then(() => { try { localStorage.setItem(markerKey, "1"); } catch (e) {} })
-            .catch(() => {});
-        };
+        const writeMarker = () => setDoc(metaRef, { initialized: true, updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
         let initializing = false;
         let lastSnap = null;
         const known = new Map();   // id -> { o, json }  (kondisi terakhir yang diketahui di cloud, termasuk antrian lokal)
