@@ -906,13 +906,14 @@
           <div><label class="block text-[11px] font-bold text-slate-600 mb-1" for="ipc-line">Line</label><select id="ipc-line" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="">—</option><option value="1">Line 1</option><option value="2">Line 2</option></select></div>
           <div><label class="block text-[11px] font-bold text-slate-600 mb-1" for="ipc-bets">No. Bets (opsional)</label><input type="text" id="ipc-bets" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
           <div><label class="block text-[11px] font-bold text-slate-600 mb-1" for="ipc-result">Hasil keseluruhan</label><select id="ipc-result" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="OK">Sesuai</option><option value="NG">Tidak sesuai</option></select></div>
-          <div><label class="block text-[11px] font-bold text-slate-600 mb-1" for="ipc-note">Catatan</label><input type="text" id="ipc-note" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
+          <div><label class="block text-[11px] font-bold text-slate-600 mb-1" for="ipc-room">Nama ruangan</label><input type="text" id="ipc-room" placeholder="mis. Ruang Kemas Sekunder 2" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
         </div>
         <div id="ipc-params-wrap" class="hidden mt-3.5 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
           <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Parameter yang dicek selama proses</h3><button type="button" onclick="ipcAddParam()" class="text-xs font-bold text-blue-700 hover:text-blue-900">+ Parameter lain</button></div>
           <div id="ipc-params" class="flex flex-col gap-2 mt-2.5"></div>
           <p id="ipc-params-empty" class="hidden mt-2 text-[11px] text-slate-500">Proses ini belum punya parameter baku. Tambahkan lewat “+ Parameter lain”, atau admin dapat menetapkan daftar baku di “Proses IPC &amp; Bobot”.</p>
         </div>
+        <div class="mt-3.5"><label class="block text-[11px] font-bold text-slate-600 mb-1" for="ipc-note">Catatan</label><textarea id="ipc-note" rows="3" placeholder="Uraikan kondisi, temuan, atau tindak lanjut selama IPC" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea></div>
         <div class="flex justify-end gap-2 mt-3.5"><button type="button" id="ipc-cancel" onclick="ipcResetForm()" class="hidden px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50">Batal ubah</button><button type="button" id="ipc-save" onclick="ipcSave()" class="px-5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700">Simpan IPC</button></div>
       </section>
       <section class="bg-white border border-slate-200 rounded-2xl shadow-xs">
@@ -921,10 +922,10 @@
           <input type="month" id="ipc-f-month" onchange="renderIPCView()" class="px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl" title="Kosongkan untuk semua bulan" />
           <select id="ipc-f-type" onchange="renderIPCView()" class="px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl"></select>
           <select id="ipc-f-pic" onchange="renderIPCView()" class="px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl"></select>
-          <input type="text" id="ipc-f-q" oninput="renderIPCView()" placeholder="Cari no., bets, nama, catatan…" class="px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl" />
+          <input type="text" id="ipc-f-q" oninput="renderIPCView()" placeholder="Cari no., bets, nama, ruangan, catatan…" class="px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl" />
         </div>
         <div class="overflow-x-auto border-t border-slate-200"><table class="w-full text-xs"><thead class="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px]"><tr>
-          <th class="py-2 px-4 text-left">No.</th><th class="py-2 px-3 text-left">Waktu</th><th class="py-2 px-3 text-left">Proses</th><th class="py-2 px-3 text-left">Line</th><th class="py-2 px-3 text-left">No. Bets</th><th class="py-2 px-3 text-left">Pelaksana</th><th class="py-2 px-3 text-left">Parameter dicek</th><th class="py-2 px-3 text-left">Hasil</th><th class="py-2 px-3 text-right">Poin</th><th class="py-2 px-3 text-left">Catatan</th><th class="py-2 px-3 text-right">Aksi</th></tr></thead>
+          <th class="py-2 px-4 text-left">No.</th><th class="py-2 px-3 text-left">Waktu</th><th class="py-2 px-3 text-left">Proses</th><th class="py-2 px-3 text-left">Line</th><th class="py-2 px-3 text-left">Ruangan</th><th class="py-2 px-3 text-left">No. Bets</th><th class="py-2 px-3 text-left">Pelaksana</th><th class="py-2 px-3 text-left">Parameter dicek</th><th class="py-2 px-3 text-left">Hasil</th><th class="py-2 px-3 text-right">Poin</th><th class="py-2 px-3 text-left">Catatan</th><th class="py-2 px-3 text-right">Aksi</th></tr></thead>
           <tbody id="ipc-body" class="divide-y divide-slate-100"></tbody></table></div>
         <p id="ipc-foot" class="px-4 sm:px-5 py-2.5 text-[11px] text-slate-500"></p>
       </section>
@@ -5310,7 +5311,7 @@
       function ipcResetForm() {
         actEdit.IPC = null;
         if (!$a("ipc-date")) return;
-        $a("ipc-date").value = getSystemTodayStr(); $a("ipc-time").value = ""; $a("ipc-line").value = ""; $a("ipc-bets").value = ""; $a("ipc-result").value = "OK"; $a("ipc-note").value = "";
+        $a("ipc-date").value = getSystemTodayStr(); $a("ipc-time").value = ""; $a("ipc-line").value = ""; $a("ipc-bets").value = ""; $a("ipc-result").value = "OK"; $a("ipc-note").value = ""; $a("ipc-room").value = "";
         ipcFillTypeSelect("");
         ipcRenderParams([]);
         $a("ipc-pic-wrap").innerHTML = picField("ipc-pic", "first", "");
@@ -5330,7 +5331,7 @@
         const typeChanged = !editing || editing.ipcTypeId !== typeId;
         if (typeChanged) { if (!t) return showToast("Jenis IPC tidak ditemukan.", "error"); rec.ipcTypeId = t.id; rec.ipcTypeName = t.name; rec.points = t.points; }   // bobot dikunci saat dicatat
         const params = ipcReadParams();
-        Object.assign(rec, { date, time: gv("ipc-time"), line: Number(gv("ipc-line")) || null, batchNo: normalizeBets(gv("ipc-bets")), pic, params,
+        Object.assign(rec, { date, time: gv("ipc-time"), line: Number(gv("ipc-line")) || null, batchNo: normalizeBets(gv("ipc-bets")), room: gv("ipc-room"), pic, params,
           result: params.length ? (params.some(p => p.result === "NG") ? "NG" : "OK") : (gv("ipc-result") || "OK"), note: gv("ipc-note") });
         logAct(rec, editing ? "Diubah" : "Dicatat");
         saveActivities(); ipcResetForm(); renderIPCView();
@@ -5340,7 +5341,7 @@
         const rec = activities.find(a => a.id === id); if (!rec) return;
         actEdit.IPC = id;
         $a("ipc-date").value = rec.date || ""; $a("ipc-time").value = rec.time || ""; $a("ipc-line").value = rec.line || ""; $a("ipc-bets").value = rec.batchNo || "";
-        $a("ipc-result").value = rec.result || "OK"; $a("ipc-note").value = rec.note || "";
+        $a("ipc-result").value = rec.result || "OK"; $a("ipc-note").value = rec.note || ""; $a("ipc-room").value = rec.room || "";
         ipcFillTypeSelect(rec.ipcTypeId, rec);
         ipcRenderParams(rec.params || []);
         $a("ipc-pic-wrap").innerHTML = picField("ipc-pic", "first", rec.pic);
@@ -5362,7 +5363,7 @@
         $a("ipc-f-type").innerHTML = `<option value="">Semua proses</option>` + types.map(x => `<option>${escapeHtml(x)}</option>`).join(""); $a("ipc-f-type").value = types.includes(keepT) ? keepT : "";
         $a("ipc-f-pic").innerHTML = `<option value="">Semua Pelaksana</option>` + pics.map(x => `<option>${escapeHtml(x)}</option>`).join(""); $a("ipc-f-pic").value = pics.includes(keepP) ? keepP : "";
         const rows = inMonth.filter(a => (!$a("ipc-f-type").value || a.ipcTypeName === $a("ipc-f-type").value) && (!$a("ipc-f-pic").value || a.pic === $a("ipc-f-pic").value)
-          && (!q || (a.id + " " + a.batchNo + " " + a.pic + " " + (a.note || "") + " " + (a.ipcTypeName || "")).toLowerCase().includes(q)))
+          && (!q || (a.id + " " + a.batchNo + " " + a.pic + " " + (a.room || "") + " " + (a.note || "") + " " + (a.ipcTypeName || "")).toLowerCase().includes(q)))
           .sort((x, y) => (y.date + (y.time || "")).localeCompare(x.date + (x.time || "")) || y.id.localeCompare(x.id));
         body.innerHTML = rows.length ? rows.map(a => `
           <tr class="hover:bg-slate-50 align-top">
@@ -5370,19 +5371,20 @@
             <td class="py-2 px-3 whitespace-nowrap">${escapeHtml(a.date)}${a.time ? " " + escapeHtml(a.time) : ""}</td>
             <td class="py-2 px-3"><span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200 text-[11px] font-bold">${escapeHtml(a.ipcTypeName || "")}</span></td>
             <td class="py-2 px-3">${a.line ? "Line " + a.line : "—"}</td>
+            <td class="py-2 px-3">${a.room ? escapeHtml(a.room) : "—"}</td>
             <td class="py-2 px-3">${escapeHtml(a.batchNo || "—")}</td>
             <td class="py-2 px-3">${escapeHtml(a.pic || "")}</td>
             <td class="py-2 px-3 max-w-[260px]">${(a.params || []).length ? (a.params || []).map(p => `<span class="inline-block mr-1 mb-1 px-1.5 py-0.5 rounded-md border text-[10px] font-semibold ${p.result === "NG" ? "bg-red-50 text-red-800 border-red-200" : "bg-slate-50 text-slate-700 border-slate-200"}" title="${escapeHtml(p.name + (p.value ? ": " + p.value : ""))}">${escapeHtml(p.name)} ${p.result === "NG" ? "✗" : "✓"}</span>`).join("") : `<span class="text-slate-300">—</span>`}</td>
             <td class="py-2 px-3">${a.result === "NG" ? `<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-[11px] font-bold">Tidak sesuai</span>` : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Sesuai</span>`}</td>
             <td class="py-2 px-3 text-right font-extrabold text-blue-700">${numFmt(a.points)}</td>
-            <td class="py-2 px-3 text-slate-600 max-w-[220px]">${escapeHtml(a.note || "")}</td>
+            <td class="py-2 px-3 text-slate-700 min-w-[260px] max-w-[420px] whitespace-pre-wrap leading-relaxed">${escapeHtml(a.note || "")}</td>
             <td class="py-2 px-3 text-right whitespace-nowrap"><button type="button" onclick="ipcEdit('${escapeHtml(a.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200">Ubah</button> <button type="button" onclick="actDelete('${escapeHtml(a.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-red-50 text-red-700 hover:bg-red-100">Hapus</button></td>
-          </tr>`).join("") : `<tr><td colspan="11" class="py-8 px-4 text-center text-slate-500">Belum ada catatan IPC untuk filter ini.</td></tr>`;
+          </tr>`).join("") : `<tr><td colspan="12" class="py-8 px-4 text-center text-slate-500">Belum ada catatan IPC untuk filter ini.</td></tr>`;
         $a("ipc-foot").textContent = `Menampilkan ${rows.length} dari ${all.length} catatan IPC.`;
       }
       function ipcExportCsv() {
-        const rows = [["No", "Tanggal", "Jam", "Proses IPC", "Line", "No. Bets", "Pelaksana", "Parameter (hasil)", "Hasil", "Poin", "Catatan", "Dicatat oleh", "Dicatat pada"]];
-        activities.filter(a => a.kind === "IPC").sort((x, y) => x.date.localeCompare(y.date)).forEach(a => rows.push([a.id, a.date, a.time || "", a.ipcTypeName, a.line || "", a.batchNo || "", a.pic, (a.params || []).map(p => p.name + ": " + (p.result === "NG" ? "Tidak sesuai" : "Sesuai") + (p.value ? " (" + p.value + ")" : "")).join("; "), a.result === "NG" ? "Tidak sesuai" : "Sesuai", a.points, a.note || "", a.createdBy || "", a.createdAt || ""]));
+        const rows = [["No", "Tanggal", "Jam", "Proses IPC", "Line", "Ruangan", "No. Bets", "Pelaksana", "Parameter (hasil)", "Hasil", "Poin", "Catatan", "Dicatat oleh", "Dicatat pada"]];
+        activities.filter(a => a.kind === "IPC").sort((x, y) => x.date.localeCompare(y.date)).forEach(a => rows.push([a.id, a.date, a.time || "", a.ipcTypeName, a.line || "", a.room || "", a.batchNo || "", a.pic, (a.params || []).map(p => p.name + ": " + (p.result === "NG" ? "Tidak sesuai" : "Sesuai") + (p.value ? " (" + p.value + ")" : "")).join("; "), a.result === "NG" ? "Tidak sesuai" : "Sesuai", a.points, a.note || "", a.createdBy || "", a.createdAt || ""]));
         actDownloadCsv("ipc-" + getSystemTodayStr() + ".csv", rows);
       }
       /* jenis IPC & bobot (admin) */
