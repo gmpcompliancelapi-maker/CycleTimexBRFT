@@ -6003,6 +6003,7 @@
 
     /* ================= RENDER ================= */
     let selected = null;
+    let selectedDay = null;   // tanggal yang diklik di "Per Hari": menyaring Daftar Dokumen
     let current = null;
 
     let active = false, raf = 0;
@@ -6089,7 +6090,7 @@
       }).join("");
 
       document.querySelectorAll("#tables tr[data-key]").forEach((tr) => {
-        tr.addEventListener("click", () => { selected = selected === tr.dataset.key ? null : tr.dataset.key; render(); });
+        tr.addEventListener("click", () => { selected = selected === tr.dataset.key ? null : tr.dataset.key; selectedDay = null; render(); });
       });
       renderDetail();
     }
@@ -6107,7 +6108,7 @@
         else if (x.status === "off") cell = `<span class="text-slate-400">libur</span>`;
         else if (x.status === "miss") cell = `<button type="button" data-just="${esc(x.date)}" class="px-2 py-1 rounded-lg bg-red-50 border border-red-200 text-red-700 font-bold hover:bg-red-100 whitespace-nowrap">✗ Tulis justifikasi</button>`;
         else if (x.status === "justified") cell = `<button type="button" data-just="${esc(x.date)}" title="${esc((x.just.reason || "") + " — " + (x.just.text || ""))}" class="px-2 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-bold hover:bg-amber-100 whitespace-nowrap">Justifikasi ✓</button>`;
-        return `<tr><td class="py-1.5 px-3 font-semibold whitespace-nowrap">${esc(x.date)}</td><td class="py-1.5 px-2 text-right">${x.n} dok</td><td class="py-1.5 px-2 text-right font-bold text-blue-700">${fmt(x.pts)}</td><td class="py-1.5 px-2 text-right">${cell}</td></tr>`;
+        return `<tr data-day="${esc(x.date)}" class="cursor-pointer ${selectedDay === x.date ? "bg-blue-50 ring-1 ring-inset ring-blue-300" : "hover:bg-slate-50"}" title="Klik untuk menampilkan dokumen pada tanggal ini"><td class="py-1.5 px-3 font-semibold whitespace-nowrap">${esc(x.date)}</td><td class="py-1.5 px-2 text-right">${x.n} dok</td><td class="py-1.5 px-2 text-right font-bold text-blue-700">${fmt(x.pts)}</td><td class="py-1.5 px-2 text-right">${cell}</td></tr>`;
       }).join("");
     }
 
@@ -6195,7 +6196,7 @@
       const perDay = new Map();
       p.rows.forEach((r) => { const v = perDay.get(r.date) || { n: 0, pts: 0 }; v.n++; v.pts += r.points; perDay.set(r.date, v); });
       const days = Array.from(perDay.entries()).sort((a, c) => (a[0] < c[0] ? -1 : 1));
-      const rowsSorted = p.rows.slice().sort((a, c) => (a.date < c.date ? 1 : a.date > c.date ? -1 : 0));
+      const rowsSorted = p.rows.slice().filter((r) => !selectedDay || String(r.date).slice(0, 10) === selectedDay).sort((a, c) => (a.date < c.date ? 1 : a.date > c.date ? -1 : 0));
       box.innerHTML = `
         <div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
           <h2 class="text-sm font-extrabold">Detail — ${esc(p.name)} <span class="text-slate-500 font-semibold">(${esc(current.month)})</span></h2>
@@ -6209,17 +6210,20 @@
             </tbody></table></div>
           </div>
           <div class="lg:col-span-2">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Daftar Dokumen</h3>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2 flex flex-wrap items-center gap-2">Daftar Dokumen${selectedDay ? ` <span class="normal-case font-semibold text-blue-700">— ${esc(selectedDay)} (${rowsSorted.length} dok)</span> <button type="button" id="day-clear" class="normal-case font-semibold text-xs text-slate-500 hover:text-slate-800 underline">Tampilkan semua</button>` : ""}</h3>
             <div class="border border-slate-200 rounded-xl overflow-auto max-h-80"><table class="w-full text-xs">
               <thead class="bg-slate-50 text-slate-500 text-[11px] uppercase"><tr><th class="py-1.5 px-3 text-left">Tanggal</th><th class="py-1.5 px-3 text-left">No. Bets</th><th class="py-1.5 px-3 text-left">Produk</th><th class="py-1.5 px-3 text-left">Dok</th><th class="py-1.5 px-3 text-left">Line</th><th class="py-1.5 px-3 text-right">Poin</th></tr></thead>
               <tbody class="divide-y divide-slate-100">
               ${rowsSorted.map((r) => `<tr><td class="py-1.5 px-3 whitespace-nowrap">${esc(r.date)}</td><td class="py-1.5 px-3 font-bold">${esc(r.bets)}</td><td class="py-1.5 px-3">${esc(r.product)}</td><td class="py-1.5 px-3 font-bold">${esc(r.code)}${r.isVal ? ' <span class="text-violet-700 text-[10px]" title="Batch validasi: QC Validasi ikut bersama QC">+VAL</span>' : ""}</td><td class="py-1.5 px-3">${r.line ? "Line " + r.line : "—"}${r.cross ? ' <span class="text-amber-700">(lintas)</span>' : ""}</td><td class="py-1.5 px-3 text-right font-bold">${fmt(r.points)}${r.extraPts ? ` <span class="font-medium text-violet-700 text-[10px]">(incl. ${fmt(r.extraPts)} val)</span>` : ""}${r.estimated ? " *" : ""}</td></tr>`).join("") || `<tr><td colspan="6" class="py-3 px-3 text-slate-500">Belum ada pemeriksaan.</td></tr>`}
               </tbody></table></div>
+            ${selectedDay && !rowsSorted.length ? `<p class="text-xs text-slate-500 mt-2">Tidak ada dokumen First Check pada tanggal ini.</p>` : ""}
             <p class="text-[11px] text-slate-500 mt-1">* estimasi (diperiksa sebelum fitur KPI).</p>
           </div>
         </div>`;
-      box.querySelectorAll("[data-just]").forEach((b) => b.addEventListener("click", () => openJust(p.key, b.dataset.just)));
-      $("detail-close").addEventListener("click", () => { selected = null; render(); });
+      box.querySelectorAll("[data-just]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); openJust(p.key, b.dataset.just); }));
+      box.querySelectorAll("tr[data-day]").forEach((tr) => tr.addEventListener("click", () => { selectedDay = selectedDay === tr.dataset.day ? null : tr.dataset.day; renderDetail(); }));
+      const dc = $("day-clear"); if (dc) dc.addEventListener("click", () => { selectedDay = null; renderDetail(); });
+      $("detail-close").addEventListener("click", () => { selected = null; selectedDay = null; render(); });
     }
 
     /* ================= CSV ================= */
@@ -6254,13 +6258,13 @@
 
     /* ================= KONTROL ================= */
     $("month").value = todayMonth();
-    $("month").addEventListener("change", () => { selected = null; render(); });
+    $("month").addEventListener("change", () => { selected = null; selectedDay = null; render(); });
     $("legacy").addEventListener("change", render);
     const shift = (d) => {
       const [y, m] = ($("month").value || todayMonth()).split("-").map(Number);
       const dt = new Date(y, m - 1 + d, 1);
       $("month").value = dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0");
-      selected = null; render();
+      selected = null; selectedDay = null; render();
     };
     $("btn-prev").addEventListener("click", () => shift(-1));
     $("btn-next").addEventListener("click", () => shift(1));
