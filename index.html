@@ -624,6 +624,7 @@
         <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100" role="tablist">
           <button type="button" id="tab-btn-today" onclick="setActivityTab('today')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white shadow-xs text-emerald-800 transition">Lengkap Hari Ini <span id="tab-today-count" class="ml-1 px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">0</span></button>
           <button type="button" id="tab-btn-ready" onclick="setActivityTab('ready')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">Dokumen Lengkap <span id="tab-ready-count" class="ml-1 px-1.5 py-0.5 rounded-full bg-purple-50 text-purple-700 text-[10px] font-bold">0</span></button>
+          <button type="button" id="tab-btn-target" onclick="setActivityTab('target')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition" title="Batch bertarget rilis hari ini atau lebih awal yang belum Released">Target Rilis <span id="tab-target-count" class="ml-1 px-1.5 py-0.5 rounded-full bg-orange-50 text-orange-700 text-[10px] font-bold">0</span></button>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
           <span class="text-[11px] font-semibold text-slate-500 mr-0.5">Catat cepat:</span>
@@ -635,6 +636,30 @@
         </div>
       </div>
       <div class="px-4 sm:px-5 pb-4 pt-3">
+        <div id="panel-target" class="hidden">
+          <div class="flex flex-wrap items-end gap-3 mb-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1" for="tg-date">Target rilis tanggal</label>
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="tgShift(-1)" class="px-2 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold" aria-label="Hari sebelumnya">‹</button>
+                <input type="date" id="tg-date" onchange="renderTargetList()" class="px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl" />
+                <button type="button" onclick="tgShift(1)" class="px-2 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold" aria-label="Hari berikutnya">›</button>
+                <button type="button" onclick="tgToday()" class="px-2.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold">Hari ini</button>
+              </div>
+            </div>
+            <div class="flex-1 min-w-[230px]">
+              <label class="block text-[11px] font-bold text-slate-600 mb-1" for="tg-add">Tambah batch ke target tanggal ini</label>
+              <div class="flex gap-2"><input type="text" id="tg-add" list="tg-batch-list" placeholder="Ketik / pilih No. Bets…" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" /><datalist id="tg-batch-list"></datalist><button type="button" onclick="tgAdd()" class="px-3 py-2 rounded-xl text-xs font-bold bg-orange-600 text-white hover:bg-orange-700 whitespace-nowrap">+ Tambah</button></div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1" for="tg-view">Tampilkan</label>
+              <select id="tg-view" onchange="renderTargetList()" class="px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl"><option value="DATE">Target tanggal ini</option><option value="LATE">Terlambat (belum Released)</option><option value="ALL">Semua target yang belum Released</option></select>
+            </div>
+          </div>
+          <div id="tg-summary" class="flex flex-wrap items-center gap-1.5 mb-2"></div>
+          <div id="tg-list" class="border border-slate-200 rounded-xl divide-y divide-slate-100 overflow-hidden"></div>
+          <p class="text-[11px] text-slate-500 mt-2">Kekurangan dihitung dari dokumen wajib batch: belum masuk, menunggu 1st Check, menunggu 2nd Check, lalu Save DPJ. Tanggal target bisa dipindah langsung di barisnya.</p>
+        </div>
         <div id="panel-ready" class="hidden">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
             <div id="ready-summary-badges" class="flex flex-wrap items-center gap-1.5"></div>
@@ -2599,7 +2624,7 @@
           return `
             <tr class="hover:bg-slate-50/90 transition">
               <td class="${cellPad} align-middle">
-                <div class="font-extrabold text-slate-900 whitespace-nowrap">${escapeHtml(batchLabel(batch))}${repackChip}${todayChip}${brftBadgeHtml(batch)}${issueChipHtml(batch)}</div>
+                <div class="font-extrabold text-slate-900 whitespace-nowrap">${escapeHtml(batchLabel(batch))}${repackChip}${tgChipHtml(batch, ev)}${todayChip}${brftBadgeHtml(batch)}${issueChipHtml(batch)}</div>
                 <div class="text-xs text-slate-600 max-w-xs truncate" title="${escapeHtml(batch.batchName)}">${escapeHtml(batch.batchName)}</div>
                 ${batchNotesHtml(batch)}
                 ${detailSub}
@@ -2668,7 +2693,7 @@
       function renderDashboard() {
         autoEnableCopyBR();
         autoAssignCopyBR();
-        if (currentView === "input") { renderTodayCompleteList(); renderReadyList(); }
+        if (currentView === "input") { renderTodayCompleteList(); renderReadyList(); renderTargetList(); }
         if (currentView === "input") {
           renderMatrixTable(getFilteredBatches());
         } else if (currentView === "analisa") {
@@ -2713,18 +2738,118 @@
 
       /* ---------- Tab: Lengkap Hari Ini | Lengkap Ready to Release ---------- */
       function setActivityTab(tab) {
-        activityTab = tab === "ready" ? "ready" : "today";
-        const t = document.getElementById("panel-today"), r = document.getElementById("panel-ready");
-        if (t) t.classList.toggle("hidden", activityTab !== "today");
-        if (r) r.classList.toggle("hidden", activityTab !== "ready");
+        activityTab = tab === "ready" ? "ready" : (tab === "target" ? "target" : "today");
+        [["panel-today", "today"], ["panel-ready", "ready"], ["panel-target", "target"]].forEach(([pid, k]) => {
+          const el = document.getElementById(pid); if (el) el.classList.toggle("hidden", activityTab !== k);
+        });
+        if (activityTab === "target") renderTargetList();
         const on = ["bg-white", "shadow-xs"], off = ["text-slate-600", "hover:text-slate-900"];
-        [["today", "tab-btn-today", "text-emerald-800"], ["ready", "tab-btn-ready", "text-purple-800"]].forEach(([k, id, col]) => {
+        [["today", "tab-btn-today", "text-emerald-800"], ["ready", "tab-btn-ready", "text-purple-800"], ["target", "tab-btn-target", "text-orange-800"]].forEach(([k, id, col]) => {
           const el = document.getElementById(id); if (!el) return;
           const active = activityTab === k;
           on.forEach(c => el.classList.toggle(c, active)); el.classList.toggle(col, active);
           off.forEach(c => el.classList.toggle(c, !active));
         });
       }
+      /* ---------- Target Rilis: batch yang harus rilis pada tanggal tertentu + kekurangannya ---------- */
+      function tgSelDate() { const el = document.getElementById("tg-date"); if (el && !el.value) el.value = getSystemTodayStr(); return el ? el.value : getSystemTodayStr(); }
+      function tgShift(n) {
+        const el = document.getElementById("tg-date"); const d = new Date(tgSelDate() + "T00:00:00"); d.setDate(d.getDate() + n);
+        el.value = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); renderTargetList();
+      }
+      function tgToday() { document.getElementById("tg-date").value = getSystemTodayStr(); renderTargetList(); }
+      function tgFindBatch(text) {
+        const t = normalizeBets(text); if (!t) return null;
+        return batches.find(b => normalizeBets(b.batchNo) === t) || batches.find(b => normalizeBets(batchLabel(b)) === t) || null;
+      }
+      function tgAdd() {
+        const inp = document.getElementById("tg-add"), b = tgFindBatch(inp.value);
+        if (!b) return showToast("Batch tidak ditemukan. Pilih dari daftar atau ketik No. Bets yang sudah tercatat.", "error");
+        if (evaluateBatch(b).statusLabel === "Released") return showToast("Batch itu sudah Released.", "error");
+        b.targetRelease = tgSelDate(); saveBatches(); inp.value = ""; renderDashboard();
+        showToast("Batch " + batchLabel(b) + " ditargetkan rilis " + formatDayMonth(b.targetRelease) + ".", "success");
+      }
+      function tgRemove(id) { const b = batches.find(x => x.id === id); if (!b) return; delete b.targetRelease; saveBatches(); renderDashboard(); }
+      function tgSet(id, date) { const b = batches.find(x => x.id === id); if (!b || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return; b.targetRelease = date; saveBatches(); renderDashboard(); }
+      function tgShortage(batch, ev) {
+        const o = { missing: [], need1st: [], need2nd: [], needDpj: ev.statusLabel === "Ready for DPJ" };
+        DOC_LIST.forEach(def => {
+          const d = batch.docs && batch.docs[def.code]; if (!d || !d.required) return;
+          const lab = batch.repack && def.code === "KS" ? "PPI Repack" : def.code;
+          if (!d.receiveTime) o.missing.push(lab); else if (!d.firstCheckTime) o.need1st.push(lab); else if (!d.secondCheckTime) o.need2nd.push(lab);
+        });
+        o.total = o.missing.length + o.need1st.length + o.need2nd.length + (o.needDpj ? 1 : 0);
+        return o;
+      }
+      function tgChipHtml(batch, ev) {
+        if (!batch.targetRelease || ev.statusLabel === "Released") return "";
+        const t = getSystemTodayStr(), late = batch.targetRelease < t, now = batch.targetRelease === t;
+        const cls = late ? "bg-red-100 text-red-800" : (now ? "bg-orange-100 text-orange-800" : "bg-slate-100 text-slate-700");
+        return `<span class="ml-1.5 px-1.5 py-0.5 rounded-md ${cls} text-[10px] font-bold" title="Target rilis ${escapeHtml(batch.targetRelease)}">Target ${escapeHtml(formatDayMonth(batch.targetRelease))}</span>`;
+      }
+      function renderTargetList() {
+        const listEl = document.getElementById("tg-list"); if (!listEl) return;
+        const today = getSystemTodayStr(), date = tgSelDate(), mode = document.getElementById("tg-view").value;
+        const evs = new Map(batches.map(b => [b.id, evaluateBatch(b)]));
+        const released = (b) => evs.get(b.id).statusLabel === "Released";
+        // hitungan di label tab: target hari ini atau lebih awal yang belum Released
+        const due = batches.filter(b => b.targetRelease && b.targetRelease <= today && !released(b)).length;
+        const cnt = document.getElementById("tab-target-count"); if (cnt) { cnt.textContent = String(due); cnt.className = "ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold " + (due ? "bg-red-100 text-red-700" : "bg-orange-50 text-orange-700"); }
+        // pilihan batch yang bisa ditambahkan
+        const dl = document.getElementById("tg-batch-list");
+        if (dl) dl.innerHTML = batches.filter(b => !released(b) && b.targetRelease !== date).slice(0, 300).map(b => `<option value="${escapeHtml(b.batchNo || batchLabel(b))}">${escapeHtml(batchProductText(b))}</option>`).join("");
+        let items = batches.filter(b => b.targetRelease);
+        if (mode === "DATE") items = items.filter(b => b.targetRelease === date);
+        else if (mode === "LATE") items = items.filter(b => b.targetRelease < today && !released(b));
+        else items = items.filter(b => !released(b));
+        items.sort((a, c) => a.targetRelease.localeCompare(c.targetRelease) || (released(a) ? 1 : 0) - (released(c) ? 1 : 0) || String(batchLabel(a)).localeCompare(String(batchLabel(c))));
+        const rows = items.map(b => ({ b, ev: evs.get(b.id), gap: tgShortage(b, evs.get(b.id)) }));
+        const rel = rows.filter(r => r.ev.statusLabel === "Released");
+        const ontime = rel.filter(r => String(r.b.dpjTime || "").slice(0, 10) <= r.b.targetRelease).length;
+        const open = rows.filter(r => r.ev.statusLabel !== "Released");
+        const chip = (n, txt, cls) => n ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${cls}">${n} ${txt}</span>` : "";
+        document.getElementById("tg-summary").innerHTML = rows.length ? [
+          chip(rows.length, "batch bertarget", "bg-slate-100 text-slate-800"),
+          chip(ontime, "Released tepat waktu", "bg-emerald-100 text-emerald-800"),
+          chip(rel.length - ontime, "Released terlambat", "bg-orange-100 text-orange-800"),
+          chip(open.filter(r => r.gap.needDpj).length, "siap Save DPJ", "bg-purple-100 text-purple-800"),
+          chip(open.filter(r => r.gap.missing.length).length, "kurang dokumen", "bg-red-100 text-red-800"),
+          chip(open.filter(r => !r.gap.missing.length && (r.gap.need1st.length || r.gap.need2nd.length)).length, "kurang check", "bg-amber-100 text-amber-800"),
+          chip(open.filter(r => r.b.targetRelease < today).length, "lewat target", "bg-red-600 text-white")
+        ].join("") : "";
+        if (!rows.length) { listEl.innerHTML = `<div class="px-4 py-4 text-xs text-slate-600">${mode === "DATE" ? "Belum ada batch yang ditargetkan rilis pada " + escapeHtml(formatDayMonth(date)) + ". Tambahkan lewat kolom di atas." : "Tidak ada batch yang sesuai."}</div>`; return; }
+        listEl.innerHTML = rows.map(({ b, ev, gap }) => {
+          let status, lines = [];
+          if (ev.statusLabel === "Released") {
+            const d = diffDays(b.targetRelease, String(b.dpjTime || "").slice(0, 10));
+            status = d !== null && d <= 0 ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">✓ Released ${escapeHtml(formatDayMonth(b.dpjTime))} • tepat waktu</span>` : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-800">Released ${escapeHtml(formatDayMonth(b.dpjTime))} • terlambat ${d === null ? "" : d + " hari"}</span>`;
+          } else {
+            const du = diffDays(today, b.targetRelease);
+            const when = du === null ? "" : (du < 0 ? `terlambat ${-du} hari` : (du === 0 ? "target hari ini" : "H-" + du));
+            status = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${du !== null && du < 0 ? "bg-red-100 text-red-800" : (du === 0 ? "bg-orange-100 text-orange-800" : "bg-slate-100 text-slate-700")}">${when}</span>`;
+            if (gap.missing.length) lines.push(`<span class="text-red-700"><b>Belum masuk:</b> ${escapeHtml(gap.missing.join(", "))}</span>`);
+            if (gap.need1st.length) lines.push(`<span class="text-amber-700"><b>Menunggu 1st Check:</b> ${escapeHtml(gap.need1st.join(", "))}</span>`);
+            if (gap.need2nd.length) lines.push(`<span class="text-blue-700"><b>Menunggu 2nd Check:</b> ${escapeHtml(gap.need2nd.join(", "))}</span>`);
+            if (gap.needDpj) lines.push(`<span class="text-purple-700"><b>Siap — tinggal Save DPJ</b></span>`);
+            if (b.issueOpen) lines.push(`<span class="text-red-700"><b>Ada issue</b></span>`);
+          }
+          return `
+            <div class="flex flex-wrap items-start gap-x-4 gap-y-2 px-3.5 py-2.5 hover:bg-slate-50">
+              <div class="min-w-0 flex-1 basis-44">
+                <strong class="text-sm font-extrabold text-slate-900">${escapeHtml(batchLabel(b))}</strong>${issueChipHtml(b)}
+                <div class="text-xs text-slate-600 truncate" title="${escapeHtml(b.batchName)}">${escapeHtml(batchProductText(b))}</div>
+                <div class="mt-1 flex items-center gap-1.5 text-[11px] text-slate-500">Target <input type="date" value="${escapeHtml(b.targetRelease)}" onchange="tgSet('${escapeHtml(b.id)}', this.value)" class="px-1.5 py-0.5 border border-slate-300 rounded-md text-[11px] bg-white" /></div>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">${docCellsHtml(b, ev)}</div>
+              <div class="flex flex-col items-start gap-1 min-w-[190px] text-[11px] leading-snug">${status}${lines.map(l => `<div>${l}</div>`).join("")}</div>
+              <div class="flex gap-1.5 shrink-0">
+                ${ev.statusLabel === "Ready for DPJ" ? `<button type="button" onclick="openBatchModal('${escapeHtml(b.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-purple-600 text-white hover:bg-purple-700">Save DPJ</button>` : `<button type="button" onclick="openBatchModal('${escapeHtml(b.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-800 hover:bg-slate-200">Detail</button>`}
+                <button type="button" onclick="tgRemove('${escapeHtml(b.id)}')" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-red-50 text-red-700 hover:bg-red-100" title="Hapus dari target">×</button>
+              </div>
+            </div>`;
+        }).join("");
+      }
+
       function toggleExpandReady() { readyExpanded = !readyExpanded; renderReadyList(); }
       function filterReady() {
         const sel = document.getElementById("filter-status"); if (!sel) return;
@@ -4544,6 +4669,7 @@
       window.clearFilters = clearFilters;
       window.toggleExpandToday = toggleExpandToday;
       window.setActivityTab = setActivityTab;
+      window.tgShift = tgShift; window.tgToday = tgToday; window.tgAdd = tgAdd; window.tgRemove = tgRemove; window.tgSet = tgSet; window.renderTargetList = renderTargetList;
       window.toggleExpandReady = toggleExpandReady;
       window.filterReady = filterReady;
       window.setTableDensity = setTableDensity;
