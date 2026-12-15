@@ -930,6 +930,7 @@
           <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Pelaksana</label><div id="ipc-pic-wrap"></div></div>
           <div><label class="block text-[11px] font-bold text-slate-600 mb-1" for="ipc-line">Line</label><select id="ipc-line" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="">—</option><option value="1">Line 1</option><option value="2">Line 2</option></select></div>
           <div><label class="block text-[11px] font-bold text-slate-600 mb-1" for="ipc-bets">No. Bets (opsional)</label><input type="text" id="ipc-bets" oninput="actBetsHint('ipc')" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" /><div id="ipc-bets-hint" class="hidden"></div></div>
+          <div class="col-span-2"><label class="block text-[11px] font-bold text-slate-600 mb-1" for="ipc-prod">Nama produk</label><input type="text" id="ipc-prod" list="ipc-prod-list" oninput="actProdInput('ipc')" placeholder="Otomatis dari No. Bets, atau ketik / pilih" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" /><datalist id="ipc-prod-list"></datalist></div>
           <div><label class="block text-[11px] font-bold text-slate-600 mb-1" for="ipc-result">Hasil keseluruhan</label><select id="ipc-result" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="OK">Sesuai</option><option value="NG">Tidak sesuai</option></select></div>
           <div><label class="block text-[11px] font-bold text-slate-600 mb-1" for="ipc-room">Nama ruangan</label><input type="text" id="ipc-room" placeholder="mis. Ruang Kemas Sekunder 2" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
         </div>
@@ -938,7 +939,10 @@
           <div id="ipc-params" class="flex flex-col gap-2 mt-2.5"></div>
           <p id="ipc-params-empty" class="hidden mt-2 text-[11px] text-slate-500">Proses ini belum punya parameter baku. Tambahkan lewat “+ Parameter lain”, atau admin dapat menetapkan daftar baku di “Proses IPC &amp; Bobot”.</p>
         </div>
-        <div class="mt-3.5"><label class="block text-[11px] font-bold text-slate-600 mb-1" for="ipc-note">Catatan</label><textarea id="ipc-note" rows="3" placeholder="Uraikan kondisi, temuan, atau tindak lanjut selama IPC" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea></div>
+        <div class="mt-3.5 grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div><label class="block text-[11px] font-bold text-slate-600 mb-1" for="ipc-note">Catatan temuan</label><textarea id="ipc-note" rows="3" placeholder="Uraikan kondisi atau temuan selama IPC" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea></div>
+          <div><label class="block text-[11px] font-bold text-slate-600 mb-1" for="ipc-action">Tindak lanjut</label><textarea id="ipc-action" rows="3" placeholder="Tindakan yang dilakukan / dibutuhkan" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea></div>
+        </div>
         <div class="flex justify-end gap-2 mt-3.5"><button type="button" id="ipc-cancel" onclick="ipcResetForm()" class="hidden px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50">Batal ubah</button><button type="button" id="ipc-save" onclick="ipcSave()" class="px-5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700">Simpan IPC</button></div>
       </section>
       <section class="bg-white border border-slate-200 rounded-2xl shadow-xs">
@@ -950,7 +954,7 @@
           <input type="text" id="ipc-f-q" oninput="renderIPCView()" placeholder="Cari no., bets, nama, ruangan, catatan…" class="px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl" />
         </div>
         <div class="overflow-x-auto border-t border-slate-200"><table class="w-full text-xs"><thead class="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px]"><tr>
-          <th class="py-2 px-4 text-left">No.</th><th class="py-2 px-3 text-left">Waktu</th><th class="py-2 px-3 text-left">Proses</th><th class="py-2 px-3 text-left">Line</th><th class="py-2 px-3 text-left">Ruangan</th><th class="py-2 px-3 text-left">No. Bets</th><th class="py-2 px-3 text-left">Pelaksana</th><th class="py-2 px-3 text-left">Parameter dicek</th><th class="py-2 px-3 text-left">Hasil</th><th class="py-2 px-3 text-right">Poin</th><th class="py-2 px-3 text-left">Catatan</th><th class="py-2 px-3 text-right">Aksi</th></tr></thead>
+          <th class="py-2 px-4 text-left">No.</th><th class="py-2 px-3 text-left">Waktu</th><th class="py-2 px-3 text-left">Proses</th><th class="py-2 px-3 text-left">Line</th><th class="py-2 px-3 text-left">Ruangan</th><th class="py-2 px-3 text-left">No. Bets</th><th class="py-2 px-3 text-left">Pelaksana</th><th class="py-2 px-3 text-left">Parameter dicek</th><th class="py-2 px-3 text-left">Hasil</th><th class="py-2 px-3 text-right">Poin</th><th class="py-2 px-3 text-left">Catatan temuan</th><th class="py-2 px-3 text-left">Tindak lanjut</th><th class="py-2 px-3 text-right">Aksi</th></tr></thead>
           <tbody id="ipc-body" class="divide-y divide-slate-100"></tbody></table></div>
         <p id="ipc-foot" class="px-4 sm:px-5 py-2.5 text-[11px] text-slate-500"></p>
       </section>
@@ -971,6 +975,7 @@
           <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Pelaksana</label><div id="ver-pic-wrap"></div></div>
           <div><label class="block text-[11px] font-bold text-slate-600 mb-1" for="ver-line">Line</label><select id="ver-line" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="">—</option><option value="1">Line 1</option><option value="2">Line 2</option></select></div>
           <div><label class="block text-[11px] font-bold text-slate-600 mb-1" for="ver-bets">No. Bets (opsional)</label><input type="text" id="ver-bets" oninput="actBetsHint('ver')" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" /><div id="ver-bets-hint" class="hidden"></div></div>
+          <div class="col-span-2"><label class="block text-[11px] font-bold text-slate-600 mb-1" for="ver-prod">Nama produk</label><input type="text" id="ver-prod" list="ver-prod-list" oninput="actProdInput('ver')" placeholder="Otomatis dari No. Bets, atau ketik / pilih" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" /><datalist id="ver-prod-list"></datalist></div>
           <div><label class="block text-[11px] font-bold text-slate-600 mb-1" for="ver-loc">Lokasi / area</label><input type="text" id="ver-loc" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
           <div><label class="block text-[11px] font-bold text-slate-600 mb-1" for="ver-status">Status</label><select id="ver-status" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="OPEN">Open</option><option value="CLOSED">Closed</option></select></div>
           <div class="col-span-2"><label class="block text-[11px] font-bold text-slate-600 mb-1" for="ver-finding">Temuan / hasil verifikasi <span class="text-red-600">*</span></label><textarea id="ver-finding" rows="3" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea></div>
@@ -5396,20 +5401,44 @@
         return { name: String(name).trim(), line: p && (Number(p.line) === 1 || Number(p.line) === 2) ? Number(p.line) : null };
       }
       function productNameForBets(v) { const i = productInfoForBets(v); return i ? i.name : ""; }
-      function actBetsHint(prefix) {
-        const input = $a(prefix + "-bets"), el = $a(prefix + "-bets-hint"); if (!input || !el) return;
-        const v = input.value.trim(), info = productInfoForBets(v);
-        el.classList.toggle("hidden", !v);
-        if (!v) return;
-        if (info) {
-          el.className = "mt-1 text-[11px] font-semibold text-emerald-700 leading-snug";
-          el.textContent = "Produk: " + info.name;
-          const ln = $a(prefix + "-line");
-          if (ln && !ln.value && info.line) ln.value = String(info.line);   // Line diisi otomatis bila kosong
-        } else {
-          el.className = "mt-1 text-[11px] text-orange-700 leading-snug";
-          el.textContent = "Produk tidak dikenali — periksa No. Bets";
+      /* Kandidat produk untuk No. Bets: batch yang sudah tercatat, atau Kode AA / Kode Lain di Master Produk.
+         Bila satu kode dipakai beberapa produk (mis. produk PT lain), pengguna memilih / mengetik nama produk sendiri. */
+      function productCandidatesForBets(v) {
+        const bets = normalizeBets(v);
+        if (!bets) return [];
+        const ex = batches.find(x => normalizeBets(x.batchNo) === bets);
+        if (ex) {
+          const nm = String(ex.productName || String(ex.batchName || "").split(" — Bets ")[0] || "").trim();
+          const mp = masterProducts.find(p => String(p.name || "").trim().toLowerCase() === nm.toLowerCase());
+          return nm ? [{ name: nm, line: mp && (Number(mp.line) === 1 || Number(mp.line) === 2) ? Number(mp.line) : null, owner: mp ? mp.owner || "" : "" }] : [];
         }
+        const code = bets.replace(/[\s\-_/.]/g, "").slice(0, 2);
+        if (code.length < 2) return [];
+        return masterProducts.filter(p => (p.codeAA && String(p.codeAA).toUpperCase() === code) || (p.otherCode && String(p.otherCode).toUpperCase() === code))
+          .map(p => ({ name: String(p.name || "").trim(), line: Number(p.line) === 1 || Number(p.line) === 2 ? Number(p.line) : null, owner: p.owner || "" }));
+      }
+      function actProdText(a) { return a.productName || (a.batchNo ? productNameForBets(a.batchNo) : ""); }
+      function actProdInput(prefix) {
+        // nama produk diketik / dipilih: Line ikut terisi bila produk dikenal di Master dan Line masih kosong
+        const prod = $a(prefix + "-prod"), ln = $a(prefix + "-line"); if (!prod || !ln) return;
+        const mp = masterProducts.find(p => String(p.name || "").trim().toLowerCase() === prod.value.trim().toLowerCase());
+        if (mp && !ln.value && (Number(mp.line) === 1 || Number(mp.line) === 2)) ln.value = String(mp.line);
+      }
+      function actBetsHint(prefix) {
+        const input = $a(prefix + "-bets"), el = $a(prefix + "-bets-hint"), prod = $a(prefix + "-prod"), dl = $a(prefix + "-prod-list"); if (!input || !el) return;
+        const v = input.value.trim(), cands = productCandidatesForBets(v);
+        if (dl) dl.innerHTML = (cands.length > 1 ? cands.map(c => c.name) : masterProducts.map(p => String(p.name || "").trim()).filter(Boolean)).map(n => `<option value="${escapeHtml(n)}"></option>`).join("");
+        el.classList.toggle("hidden", !v);
+        if (prod) {
+          const wasAuto = prod.value && prod.value === (prod.dataset.auto || "");
+          if (cands.length === 1 && (!prod.value || wasAuto)) { prod.value = cands[0].name; prod.dataset.auto = cands[0].name; }
+          else if (cands.length !== 1 && wasAuto) { prod.value = ""; prod.dataset.auto = ""; }
+        }
+        if (!v) return;
+        if (cands.length === 1) { el.className = "mt-1 text-[11px] font-semibold text-emerald-700 leading-snug"; el.textContent = "Produk terisi otomatis dari kode bets"; }
+        else if (cands.length > 1) { el.className = "mt-1 text-[11px] font-semibold text-orange-700 leading-snug"; el.textContent = "Kode ini dipakai " + cands.length + " produk — pilih nama produk di sebelahnya"; }
+        else { el.className = "mt-1 text-[11px] text-slate-500 leading-snug"; el.textContent = "Belum terdaftar (dokumen mungkin belum masuk) — tetap bisa disimpan; ketik nama produk bila perlu"; }
+        actProdInput(prefix);
       }
       function actDelete(id) {
         if (!canManageMaster()) { showToast("Hanya admin yang dapat menghapus catatan.", "error"); return; }
@@ -5463,7 +5492,7 @@
       function ipcResetForm() {
         actEdit.IPC = null;
         if (!$a("ipc-date")) return;
-        $a("ipc-date").value = getSystemTodayStr(); $a("ipc-time").value = ""; $a("ipc-line").value = ""; $a("ipc-bets").value = ""; $a("ipc-result").value = "OK"; $a("ipc-note").value = ""; $a("ipc-room").value = "";
+        $a("ipc-date").value = getSystemTodayStr(); $a("ipc-time").value = ""; $a("ipc-line").value = ""; $a("ipc-bets").value = ""; $a("ipc-result").value = "OK"; $a("ipc-note").value = ""; $a("ipc-action").value = ""; $a("ipc-room").value = ""; $a("ipc-prod").value = ""; $a("ipc-prod").dataset.auto = "";
         ipcFillTypeSelect("");
         ipcRenderParams([]);
         $a("ipc-pic-wrap").innerHTML = picField("ipc-pic", "first", "");
@@ -5483,7 +5512,7 @@
         const typeChanged = !editing || editing.ipcTypeId !== typeId;
         if (typeChanged) { if (!t) return showToast("Jenis IPC tidak ditemukan.", "error"); rec.ipcTypeId = t.id; rec.ipcTypeName = t.name; rec.points = t.points; }   // bobot dikunci saat dicatat
         const params = ipcReadParams();
-        Object.assign(rec, { date, time: gv("ipc-time"), line: Number(gv("ipc-line")) || null, batchNo: normalizeBets(gv("ipc-bets")), productName: productNameForBets(gv("ipc-bets")), room: gv("ipc-room"), pic, params,
+        Object.assign(rec, { date, time: gv("ipc-time"), line: Number(gv("ipc-line")) || null, batchNo: normalizeBets(gv("ipc-bets")), productName: gv("ipc-prod") || productNameForBets(gv("ipc-bets")), room: gv("ipc-room"), pic, params, action: gv("ipc-action"),
           result: params.length ? (params.some(p => p.result === "NG") ? "NG" : "OK") : (gv("ipc-result") || "OK"), note: gv("ipc-note") });
         logAct(rec, editing ? "Diubah" : "Dicatat");
         saveActivities(); ipcResetForm(); renderIPCView();
@@ -5493,7 +5522,7 @@
         const rec = activities.find(a => a.id === id); if (!rec) return;
         actEdit.IPC = id;
         $a("ipc-date").value = rec.date || ""; $a("ipc-time").value = rec.time || ""; $a("ipc-line").value = rec.line || ""; $a("ipc-bets").value = rec.batchNo || "";
-        $a("ipc-result").value = rec.result || "OK"; $a("ipc-note").value = rec.note || ""; $a("ipc-room").value = rec.room || "";
+        $a("ipc-result").value = rec.result || "OK"; $a("ipc-note").value = rec.note || ""; $a("ipc-action").value = rec.action || ""; $a("ipc-room").value = rec.room || ""; $a("ipc-prod").value = rec.productName || ""; $a("ipc-prod").dataset.auto = "";
         ipcFillTypeSelect(rec.ipcTypeId, rec);
         ipcRenderParams(rec.params || []);
         $a("ipc-pic-wrap").innerHTML = picField("ipc-pic", "first", rec.pic);
@@ -5515,7 +5544,7 @@
         $a("ipc-f-type").innerHTML = `<option value="">Semua proses</option>` + types.map(x => `<option>${escapeHtml(x)}</option>`).join(""); $a("ipc-f-type").value = types.includes(keepT) ? keepT : "";
         $a("ipc-f-pic").innerHTML = `<option value="">Semua Pelaksana</option>` + pics.map(x => `<option>${escapeHtml(x)}</option>`).join(""); $a("ipc-f-pic").value = pics.includes(keepP) ? keepP : "";
         const rows = inMonth.filter(a => (!$a("ipc-f-type").value || a.ipcTypeName === $a("ipc-f-type").value) && (!$a("ipc-f-pic").value || a.pic === $a("ipc-f-pic").value)
-          && (!q || (a.id + " " + a.batchNo + " " + (a.productName || productNameForBets(a.batchNo)) + " " + a.pic + " " + (a.room || "") + " " + (a.note || "") + " " + (a.ipcTypeName || "")).toLowerCase().includes(q)))
+          && (!q || (a.id + " " + a.batchNo + " " + (a.productName || productNameForBets(a.batchNo)) + " " + a.pic + " " + (a.room || "") + " " + (a.note || "") + " " + (a.action || "") + " " + (a.ipcTypeName || "")).toLowerCase().includes(q)))
           .sort((x, y) => (y.date + (y.time || "")).localeCompare(x.date + (x.time || "")) || y.id.localeCompare(x.id));
         body.innerHTML = rows.length ? rows.map(a => `
           <tr class="hover:bg-slate-50 align-top">
@@ -5524,19 +5553,20 @@
             <td class="py-2 px-3"><span class="inline-block max-w-[170px] px-2 py-1 rounded-md bg-blue-50 text-blue-800 border border-blue-200 text-[11px] font-bold leading-snug">${escapeHtml(a.ipcTypeName || "")}</span></td>
             <td class="py-2 px-3">${a.line ? "Line " + a.line : "—"}</td>
             <td class="py-2 px-3">${a.room ? escapeHtml(a.room) : "—"}</td>
-            <td class="py-2 px-3 min-w-[140px]">${escapeHtml(a.batchNo || "—")}${a.batchNo && (a.productName || productNameForBets(a.batchNo)) ? `<div class="text-[11px] text-slate-500 leading-snug">${escapeHtml(a.productName || productNameForBets(a.batchNo))}</div>` : ""}</td>
+            <td class="py-2 px-3 min-w-[140px]">${escapeHtml(a.batchNo || "—")}${actProdText(a) ? `<div class="text-[11px] text-slate-500 leading-snug">${escapeHtml(actProdText(a))}</div>` : ""}</td>
             <td class="py-2 px-3">${escapeHtml(a.pic || "")}</td>
             <td class="py-2 px-3 max-w-[260px]">${(a.params || []).length ? (a.params || []).map(p => `<span class="inline-block mr-1 mb-1 px-1.5 py-0.5 rounded-md border text-[10px] font-semibold ${p.result === "NG" ? "bg-red-50 text-red-800 border-red-200" : "bg-slate-50 text-slate-700 border-slate-200"}" title="${escapeHtml(p.name + (p.value ? ": " + p.value : ""))}">${escapeHtml(p.name)} ${p.result === "NG" ? "✗" : "✓"}</span>`).join("") : `<span class="text-slate-300">—</span>`}</td>
             <td class="py-2 px-3">${a.result === "NG" ? `<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-[11px] font-bold">Tidak sesuai</span>` : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Sesuai</span>`}</td>
             <td class="py-2 px-3 text-right font-extrabold text-blue-700">${numFmt(a.points)}</td>
-            <td class="py-2 px-3 text-slate-700 min-w-[260px] max-w-[420px] whitespace-pre-wrap leading-relaxed">${escapeHtml(a.note || "")}</td>
+            <td class="py-2 px-3 text-slate-700 min-w-[230px] max-w-[360px] whitespace-pre-wrap leading-relaxed">${escapeHtml(a.note || "")}</td>
+            <td class="py-2 px-3 text-slate-700 min-w-[230px] max-w-[360px] whitespace-pre-wrap leading-relaxed">${escapeHtml(a.action || "")}</td>
             <td class="py-2 px-3 text-right whitespace-nowrap"><button type="button" onclick="ipcEdit('${escapeHtml(a.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200">Ubah</button> <button type="button" onclick="actDelete('${escapeHtml(a.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-red-50 text-red-700 hover:bg-red-100">Hapus</button></td>
-          </tr>`).join("") : `<tr><td colspan="12" class="py-8 px-4 text-center text-slate-500">Belum ada catatan IPC untuk filter ini.</td></tr>`;
+          </tr>`).join("") : `<tr><td colspan="13" class="py-8 px-4 text-center text-slate-500">Belum ada catatan IPC untuk filter ini.</td></tr>`;
         $a("ipc-foot").textContent = `Menampilkan ${rows.length} dari ${all.length} catatan IPC.`;
       }
       function ipcExportCsv() {
-        const rows = [["No", "Tanggal", "Jam", "Proses IPC", "Line", "Ruangan", "No. Bets", "Produk", "Pelaksana", "Parameter (hasil)", "Hasil", "Poin", "Catatan", "Dicatat oleh", "Dicatat pada"]];
-        activities.filter(a => a.kind === "IPC").sort((x, y) => x.date.localeCompare(y.date)).forEach(a => rows.push([a.id, a.date, a.time || "", a.ipcTypeName, a.line || "", a.room || "", a.batchNo || "", a.productName || productNameForBets(a.batchNo), a.pic, (a.params || []).map(p => p.name + ": " + (p.result === "NG" ? "Tidak sesuai" : "Sesuai") + (p.value ? " (" + p.value + ")" : "")).join("; "), a.result === "NG" ? "Tidak sesuai" : "Sesuai", a.points, a.note || "", a.createdBy || "", a.createdAt || ""]));
+        const rows = [["No", "Tanggal", "Jam", "Proses IPC", "Line", "Ruangan", "No. Bets", "Produk", "Pelaksana", "Parameter (hasil)", "Hasil", "Poin", "Catatan temuan", "Tindak lanjut", "Dicatat oleh", "Dicatat pada"]];
+        activities.filter(a => a.kind === "IPC").sort((x, y) => x.date.localeCompare(y.date)).forEach(a => rows.push([a.id, a.date, a.time || "", a.ipcTypeName, a.line || "", a.room || "", a.batchNo || "", actProdText(a), a.pic, (a.params || []).map(p => p.name + ": " + (p.result === "NG" ? "Tidak sesuai" : "Sesuai") + (p.value ? " (" + p.value + ")" : "")).join("; "), a.result === "NG" ? "Tidak sesuai" : "Sesuai", a.points, a.note || "", a.action || "", a.createdBy || "", a.createdAt || ""]));
         actDownloadCsv("ipc-" + getSystemTodayStr() + ".csv", rows);
       }
       /* jenis IPC & bobot (admin) */
@@ -5569,7 +5599,7 @@
         actEdit.VER = null;
         if (!$a("ver-date")) return;
         $a("ver-date").value = getSystemTodayStr(); $a("ver-trigger").innerHTML = VER_TRIGGERS.map(x => `<option>${escapeHtml(x)}</option>`).join("");
-        ["ver-ref", "ver-line", "ver-bets", "ver-loc", "ver-finding", "ver-action"].forEach(id => { $a(id).value = ""; }); $a("ver-status").value = "OPEN";
+        ["ver-ref", "ver-line", "ver-bets", "ver-prod", "ver-loc", "ver-finding", "ver-action"].forEach(id => { $a(id).value = ""; }); $a("ver-prod").dataset.auto = ""; $a("ver-status").value = "OPEN";
         $a("ver-pic-wrap").innerHTML = picField("ver-pic", "first", "");
         $a("ver-form-title").textContent = "Catat Verifikasi Lapangan"; actBetsHint("ver"); $a("ver-cancel").classList.add("hidden"); $a("ver-save").textContent = "Simpan Verifikasi";
         if (!$a("ver-f-month").dataset.init) { $a("ver-f-month").value = ""; $a("ver-f-month").dataset.init = "1"; }
@@ -5584,7 +5614,7 @@
         if (!editing) activities.unshift(rec);
         const status = gv("ver-status") || "OPEN";
         const wasOpen = editing ? editing.status : null;
-        Object.assign(rec, { date, trigger: gv("ver-trigger"), ref: gv("ver-ref"), line: Number(gv("ver-line")) || null, batchNo: normalizeBets(gv("ver-bets")), productName: productNameForBets(gv("ver-bets")), location: gv("ver-loc"), pic, finding, action: gv("ver-action"), status });
+        Object.assign(rec, { date, trigger: gv("ver-trigger"), ref: gv("ver-ref"), line: Number(gv("ver-line")) || null, batchNo: normalizeBets(gv("ver-bets")), productName: gv("ver-prod") || productNameForBets(gv("ver-bets")), location: gv("ver-loc"), pic, finding, action: gv("ver-action"), status });
         if (status === "CLOSED" && !rec.closedDate) rec.closedDate = getSystemTodayStr();
         if (status === "OPEN") rec.closedDate = "";
         logAct(rec, editing ? (wasOpen !== status ? "Diubah, status → " + status : "Diubah") : "Dicatat");
@@ -5595,7 +5625,7 @@
         const rec = activities.find(a => a.id === id); if (!rec) return;
         actEdit.VER = id;
         $a("ver-date").value = rec.date || ""; $a("ver-trigger").innerHTML = VER_TRIGGERS.concat(VER_TRIGGERS.includes(rec.trigger) || !rec.trigger ? [] : [rec.trigger]).map(x => `<option>${escapeHtml(x)}</option>`).join(""); $a("ver-trigger").value = rec.trigger || VER_TRIGGERS[0];
-        $a("ver-ref").value = rec.ref || ""; $a("ver-line").value = rec.line || ""; $a("ver-bets").value = rec.batchNo || ""; $a("ver-loc").value = rec.location || "";
+        $a("ver-ref").value = rec.ref || ""; $a("ver-line").value = rec.line || ""; $a("ver-bets").value = rec.batchNo || ""; $a("ver-prod").value = rec.productName || ""; $a("ver-prod").dataset.auto = ""; $a("ver-loc").value = rec.location || "";
         $a("ver-finding").value = rec.finding || ""; $a("ver-action").value = rec.action || ""; $a("ver-status").value = rec.status || "OPEN";
         $a("ver-pic-wrap").innerHTML = picField("ver-pic", "first", rec.pic);
         $a("ver-form-title").textContent = "Ubah Verifikasi " + rec.id; actBetsHint("ver"); $a("ver-cancel").classList.remove("hidden"); $a("ver-save").textContent = "Simpan Perubahan";
@@ -5654,7 +5684,7 @@
             <td class="py-2.5 px-4 font-bold text-slate-900 whitespace-nowrap" title="${escapeHtml(actHistoryTitle(a))}">${escapeHtml(a.id)}</td>
             <td class="py-2.5 px-3 whitespace-nowrap">${escapeHtml(a.date)}</td>
             <td class="py-2.5 px-3"><div class="font-semibold text-slate-800">${escapeHtml(a.trigger || "")}</div>${a.ref ? `<div class="text-slate-500">${escapeHtml(a.ref)}</div>` : ""}</td>
-            <td class="py-2.5 px-3 min-w-[140px]">${escapeHtml(a.batchNo || "—")}${a.batchNo && (a.productName || productNameForBets(a.batchNo)) ? `<div class="text-[11px] text-slate-500 leading-snug">${escapeHtml(a.productName || productNameForBets(a.batchNo))}</div>` : ""}${a.line ? `<div class="text-slate-500">Line ${a.line}</div>` : ""}${a.location ? `<div class="text-slate-500">${escapeHtml(a.location)}</div>` : ""}</td>
+            <td class="py-2.5 px-3 min-w-[140px]">${escapeHtml(a.batchNo || "—")}${actProdText(a) ? `<div class="text-[11px] text-slate-500 leading-snug">${escapeHtml(actProdText(a))}</div>` : ""}${a.line ? `<div class="text-slate-500">Line ${a.line}</div>` : ""}${a.location ? `<div class="text-slate-500">${escapeHtml(a.location)}</div>` : ""}</td>
             <td class="py-2.5 px-3 whitespace-nowrap">${escapeHtml(a.pic || "")}</td>
             <td class="py-2.5 px-3 max-w-[280px]"><div class="text-slate-800">${escapeHtml(a.finding || "")}</div>${a.action ? `<div class="text-slate-500 mt-0.5">Tindak lanjut: ${escapeHtml(a.action)}</div>` : ""}</td>
             <td class="py-2.5 px-3">${a.status === "OPEN" ? `<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-[11px] font-bold">Open</span>` : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Closed</span>${a.closedDate ? `<div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(a.closedDate)}</div>` : ""}`}</td>
@@ -5668,14 +5698,14 @@
       }
       function verExportCsv() {
         const rows = [["No", "Tanggal", "Pemicu", "Referensi", "Line", "No. Bets", "Produk", "Lokasi", "Pelaksana", "Temuan", "Tindak lanjut", "Status", "Tgl Closed", "Poin", "Dinilai oleh", "Dasar penilaian", "Dicatat oleh", "Dicatat pada"]];
-        activities.filter(a => a.kind === "VER").sort((x, y) => x.date.localeCompare(y.date)).forEach(a => rows.push([a.id, a.date, a.trigger, a.ref || "", a.line || "", a.batchNo || "", a.productName || productNameForBets(a.batchNo), a.location || "", a.pic, a.finding, a.action || "", a.status, a.closedDate || "", a.rating ? a.rating.points : "", a.rating ? a.rating.by : "", a.rating ? a.rating.note || "" : "", a.createdBy || "", a.createdAt || ""]));
+        activities.filter(a => a.kind === "VER").sort((x, y) => x.date.localeCompare(y.date)).forEach(a => rows.push([a.id, a.date, a.trigger, a.ref || "", a.line || "", a.batchNo || "", actProdText(a), a.location || "", a.pic, a.finding, a.action || "", a.status, a.closedDate || "", a.rating ? a.rating.points : "", a.rating ? a.rating.by : "", a.rating ? a.rating.note || "" : "", a.createdBy || "", a.createdAt || ""]));
         actDownloadCsv("verifikasi-" + getSystemTodayStr() + ".csv", rows);
       }
 
       window.openDocModal = openDocModal;
       window.ipcRenderParams = ipcRenderParams; window.ipcAddParam = ipcAddParam; window.ipcRecalcResult = ipcRecalcResult; window.ipcSave = ipcSave; window.ipcEdit = ipcEdit; window.ipcResetForm = ipcResetForm; window.renderIPCView = renderIPCView; window.ipcExportCsv = ipcExportCsv; window.openIpcTypes = openIpcTypes;
       window.verSave = verSave; window.verEdit = verEdit; window.verClose = verClose; window.verRate = verRate; window.verResetForm = verResetForm; window.renderVerView = renderVerView; window.verExportCsv = verExportCsv;
-      window.actDelete = actDelete; window.actBetsHint = actBetsHint;
+      window.actDelete = actDelete; window.actBetsHint = actBetsHint; window.actProdInput = actProdInput;
       window.onMpOwnerInput = onMpOwnerInput;
       window.onMpCopyTouched = onMpCopyTouched;
       window.enableCopyBR = enableCopyBR;
