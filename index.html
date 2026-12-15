@@ -1419,7 +1419,8 @@
       // Baris nilai KPI di Master: 5 dokumen + "VQC" (tambahan poin saat QC diperiksa pada batch validasi)
       const KPI_ROWS = DOC_LIST.concat([
         { code: "VQC", label: "QC Validasi — poin tambahan saat QC batch validasi diperiksa" },
-        { code: "LI", label: "Laporan Interim (batch validasi) — poin saat First Check" }
+        { code: "LI", label: "Laporan Interim (batch validasi) — poin saat First Check" },
+        { code: "CBR", label: "Copy BR — poin Pelaksana penyalin, saat tanggal salin diisi" }
       ]);
 
       // Mengembalikan angka, atau null bila belum diatur
@@ -1523,6 +1524,13 @@
             if (qc.kpiExtraPoints === undefined) { qc.kpiExtraPoints = qc.kpiLine ? getKpiPoint("VQC", qc.kpiLine) : null; changed = true; }
           } else if (qc.kpiExtraPoints !== undefined) { delete qc.kpiExtraPoints; changed = true; }
         }
+        // Copy BR: poin untuk Pelaksana penyalin, dikunci saat tanggal salin + nama diisi
+        const cb = batch.copyBR;
+        if (cb && cb.required) {
+          if (cb.copyDate && cb.copyPic) {
+            if (cb.kpiLine === undefined) { cb.kpiLine = line; cb.kpiPoints = line ? getKpiPoint("CBR", line) : null; cb.kpiStampedAt = new Date().toISOString(); changed = true; }
+          } else if (cb.kpiLine !== undefined) { delete cb.kpiLine; delete cb.kpiPoints; delete cb.kpiStampedAt; changed = true; }
+        }
         // Laporan Interim (batch validasi): poin dikunci saat First Check, sama seperti dokumen lain
         const li = batch.extras && batch.extras.LI;
         if (li) {
@@ -1554,6 +1562,15 @@
               if (v !== null || d.kpiExtraPoints === undefined) { d.kpiExtraPoints = v; changed = true; }
             }
           });
+          const cb = b.copyBR;
+          if (cb && cb.required && cb.copyDate && cb.copyPic) {
+            const cl = cb.kpiLine !== undefined ? (cb.kpiLine || kpiLineForBatch(b)) : kpiLineForBatch(b);
+            if (cb.kpiLine === undefined) { cb.kpiLine = cl; cb.kpiPoints = cl ? getKpiPoint("CBR", cl) : null; cb.kpiStampedAt = new Date().toISOString(); changed = true; }
+            else if (cl) {
+              if (!cb.kpiLine) { cb.kpiLine = cl; changed = true; }
+              if (cb.kpiPoints === null || cb.kpiPoints === undefined) { const v = getKpiPoint("CBR", cl); if (v !== null) { cb.kpiPoints = v; changed = true; } }
+            }
+          }
           const li = b.validasi && b.extras && b.extras.LI;
           if (li && !li.na && li.firstCheckTime && li.firstPic && li.kpiLine !== undefined) {
             const line = li.kpiLine || kpiLineForBatch(b);
@@ -5289,6 +5306,7 @@
               </div>
               <div class="rounded-xl border border-slate-200 p-3.5 flex flex-col gap-3">
                 <div class="text-xs font-extrabold uppercase tracking-wider text-slate-700">1. Disalin oleh Pelaksana</div>
+                <p class="text-[11px] text-emerald-700 -mt-1.5">Poin KPI Pelaksana penyalin dihitung begitu tanggal salin dan namanya terisi (nilai “CBR” di Master Data → Nilai KPI).</p>
                 <div><label class="block text-xs font-bold text-slate-600 mb-1">Tanggal salin</label>${dateF("cb-copy-date", c.copyDate)}</div>
                 <div><label class="block text-xs font-bold text-slate-600 mb-1">Disalin oleh (Pelaksana) <span class="font-medium text-slate-400">— kosong = petugas giliran</span></label>${picField("cb-copy-pic", "first", c.copyPic)}</div>
               </div>
@@ -5335,6 +5353,7 @@
         if (sentPcDate && sentPcDate < checkDate) return err("Tanggal kirim ke PC tidak boleh sebelum tanggal periksa.");
         if (checkPic && copyPic && normName(checkPic).toLowerCase() === normName(copyPic).toLowerCase()) return err("Pemeriksa harus orang yang berbeda dari penyalin.");
         b.copyBR = Object.assign({}, b.copyBR, { required: true, copyAssignee: g("cb-copy-assignee"), checkAssignee: g("cb-check-assignee"), copyDate, copyPic, checkDate, checkPic, sentPcDate, note: g("cb-note") });
+        stampKpiForBatch(b);
         saveBatches(); closeCopyBR(); renderDashboard();
         showToast(copyBRStatus(b) === "DONE" ? "Copy BR selesai (sudah dikirim ke PC)." : "Copy BR disimpan.", "success");
       }
@@ -5873,7 +5892,7 @@
     const $ = (id) => document.getElementById(id);
     const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const DOCS = ["PP", "KP", "KS", "QC", "MC"];
-    const DOCS_ALL = DOCS.concat(["LI", "IPC", "VER"]);   // + Laporan Interim, IPC, Verifikasi
+    const DOCS_ALL = DOCS.concat(["LI", "CBR", "IPC", "VER"]);   // + Laporan Interim, IPC, Verifikasi
     const fmt = (n) => (Math.round(n * 10) / 10).toLocaleString("id-ID");
 
     const normName = (v) => String(v == null ? "" : v).replace(/\s*\([^)]*\)\s*$/, "").replace(/\s+/g, " ").trim().toLowerCase();
@@ -5958,6 +5977,8 @@
         const entries = DOCS.map((code) => [code, docs[code], !!(docs[code] && docs[code].required)]);
         const liDoc = b.validasi && b.extras && b.extras.LI;
         if (liDoc) entries.push(["LI", liDoc, !liDoc.na]);
+        const cbr = b.copyBR;   // Copy BR: poin Pelaksana penyalin pada tanggal salin
+        if (cbr && cbr.required && cbr.copyDate && cbr.copyPic) entries.push(["CBR", { firstCheckTime: cbr.copyDate, firstPic: cbr.copyPic, kpiLine: cbr.kpiLine, kpiPoints: cbr.kpiPoints }, true]);
         entries.forEach(([code, d, req]) => {
           if (!d || !req || !d.firstCheckTime || !d.firstPic) return;
           if (!String(d.firstCheckTime).startsWith(month)) return;
@@ -6024,7 +6045,7 @@
       const byPerson = new Map();
       rows.forEach((r) => {
         if (!byPerson.has(r.key)) {
-          byPerson.set(r.key, { key: r.key, name: r.person, matched: r.matched, line: r.personLine, docs: 0, points: 0, byCode: { PP: 0, KP: 0, KS: 0, QC: 0, MC: 0, LI: 0, IPC: 0, VER: 0 }, cross: 0, rows: [] });
+          byPerson.set(r.key, { key: r.key, name: r.person, matched: r.matched, line: r.personLine, docs: 0, points: 0, byCode: { PP: 0, KP: 0, KS: 0, QC: 0, MC: 0, LI: 0, CBR: 0, IPC: 0, VER: 0 }, cross: 0, rows: [] });
         }
         const p = byPerson.get(r.key);
         p.docs++; p.points += r.points; p.byCode[r.code]++; if (r.cross) p.cross++; p.rows.push(r);
@@ -6033,7 +6054,7 @@
       roster.forEach((p, k) => {
         if (p.active === false) return;
         const key = "m:" + k;
-        if (!byPerson.has(key)) byPerson.set(key, { key, name: p.name, matched: true, line: (Number(p.line) === 1 || Number(p.line) === 2) ? Number(p.line) : null, docs: 0, points: 0, byCode: { PP: 0, KP: 0, KS: 0, QC: 0, MC: 0, LI: 0, IPC: 0, VER: 0 }, cross: 0, rows: [] });
+        if (!byPerson.has(key)) byPerson.set(key, { key, name: p.name, matched: true, line: (Number(p.line) === 1 || Number(p.line) === 2) ? Number(p.line) : null, docs: 0, points: 0, byCode: { PP: 0, KP: 0, KS: 0, QC: 0, MC: 0, LI: 0, CBR: 0, IPC: 0, VER: 0 }, cross: 0, rows: [] });
       });
       const people = Array.from(byPerson.values()).sort((a, c) => c.points - a.points || c.docs - a.docs || a.name.localeCompare(c.name, "id"));
       people.forEach((p) => { p.days = dayList(p, month); p.missing = p.days.filter((x) => x.status === "miss").length; });
@@ -6109,7 +6130,7 @@
             ${DOCS_ALL.map((c) => `<td class="py-2.5 px-3 text-right text-slate-600">${p.byCode[c] || "·"}</td>`).join("")}
             <td class="py-2.5 px-3 text-right text-slate-600">${p.cross || "·"}</td>
             <td class="py-2.5 px-3 text-right">${p.missing ? `<span class="px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[11px] font-extrabold">${p.missing}</span>` : "·"}</td>
-          </tr>`).join("") : `<tr><td colspan="14" class="py-5 px-3 text-center text-slate-500">Belum ada Pelaksana pada kelompok ini.</td></tr>`;
+          </tr>`).join("") : `<tr><td colspan="15" class="py-5 px-3 text-center text-slate-500">Belum ada Pelaksana pada kelompok ini.</td></tr>`;
         return `
           <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
             <div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
