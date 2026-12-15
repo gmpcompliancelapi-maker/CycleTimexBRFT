@@ -658,7 +658,7 @@
           </div>
           <div id="tg-summary" class="flex flex-wrap items-center gap-1.5 mb-2"></div>
           <div id="tg-list" class="border border-slate-200 rounded-xl divide-y divide-slate-100 overflow-hidden"></div>
-          <p class="text-[11px] text-slate-500 mt-2">Kekurangan dihitung dari dokumen wajib batch: belum masuk, menunggu 1st Check, menunggu 2nd Check, lalu Save DPJ. Tanggal target bisa dipindah langsung di barisnya.</p>
+          <p class="text-[11px] text-slate-500 mt-2">Kekurangan dihitung dari dokumen wajib batch: belum masuk, menunggu 1st Check, menunggu 2nd Check, lalu Save DPJ. Target yang belum Released otomatis terbawa ke hari berikutnya (target aslinya tetap tercatat, sehingga ketepatan waktu tidak berubah). Tanggal target bisa dipindah langsung di barisnya.</p>
         </div>
         <div id="panel-ready" class="hidden">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -2804,7 +2804,8 @@
         const dl = document.getElementById("tg-batch-list");
         if (dl) dl.innerHTML = batches.filter(b => !released(b) && b.targetRelease !== date).slice(0, 300).map(b => `<option value="${escapeHtml(b.batchNo || batchLabel(b))}">${escapeHtml(batchProductText(b))}</option>`).join("");
         let items = batches.filter(b => b.targetRelease);
-        if (mode === "DATE") items = items.filter(b => b.targetRelease === date);
+        const carryOn = mode === "DATE" && date >= today;   // melihat hari ini / ke depan: target lama yang belum Released ikut terbawa
+        if (mode === "DATE") items = items.filter(b => b.targetRelease === date || (carryOn && b.targetRelease < date && !released(b)));
         else if (mode === "LATE") items = items.filter(b => b.targetRelease < today && !released(b));
         else items = items.filter(b => !released(b));
         items.sort((a, c) => a.targetRelease.localeCompare(c.targetRelease) || (released(a) ? 1 : 0) - (released(c) ? 1 : 0) || String(batchLabel(a)).localeCompare(String(batchLabel(c))));
@@ -2813,17 +2814,25 @@
         const ontime = rel.filter(r => String(r.b.dpjTime || "").slice(0, 10) <= r.b.targetRelease).length;
         const open = rows.filter(r => r.ev.statusLabel !== "Released");
         const chip = (n, txt, cls) => n ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${cls}">${n} ${txt}</span>` : "";
+        const carried = mode === "DATE" ? rows.filter(r => r.b.targetRelease < date).length : 0;
         document.getElementById("tg-summary").innerHTML = rows.length ? [
-          chip(rows.length, "batch bertarget", "bg-slate-100 text-slate-800"),
+          chip(rows.length - carried, mode === "DATE" ? "target " + formatDayMonth(date) : "batch bertarget", "bg-slate-100 text-slate-800"),
+          chip(carried, "bawaan (belum Released)", "bg-red-600 text-white"),
           chip(ontime, "Released tepat waktu", "bg-emerald-100 text-emerald-800"),
           chip(rel.length - ontime, "Released terlambat", "bg-orange-100 text-orange-800"),
           chip(open.filter(r => r.gap.needDpj).length, "siap Save DPJ", "bg-purple-100 text-purple-800"),
           chip(open.filter(r => r.gap.missing.length).length, "kurang dokumen", "bg-red-100 text-red-800"),
           chip(open.filter(r => !r.gap.missing.length && (r.gap.need1st.length || r.gap.need2nd.length)).length, "kurang check", "bg-amber-100 text-amber-800"),
-          chip(open.filter(r => r.b.targetRelease < today).length, "lewat target", "bg-red-600 text-white")
+          mode === "DATE" ? "" : chip(open.filter(r => r.b.targetRelease < today).length, "lewat target", "bg-red-600 text-white")
         ].join("") : "";
-        if (!rows.length) { listEl.innerHTML = `<div class="px-4 py-4 text-xs text-slate-600">${mode === "DATE" ? "Belum ada batch yang ditargetkan rilis pada " + escapeHtml(formatDayMonth(date)) + ". Tambahkan lewat kolom di atas." : "Tidak ada batch yang sesuai."}</div>`; return; }
+        if (!rows.length) { listEl.innerHTML = `<div class="px-4 py-4 text-xs text-slate-600">${mode === "DATE" ? "Belum ada batch yang ditargetkan rilis pada " + escapeHtml(formatDayMonth(date)) + ", dan tidak ada target lama yang belum Released. Tambahkan lewat kolom di atas." : "Tidak ada batch yang sesuai."}</div>`; return; }
+        let lastGroup = "";
         listEl.innerHTML = rows.map(({ b, ev, gap }) => {
+          const carry = mode === "DATE" && b.targetRelease < date;
+          const group = carry ? "carry" : "own";
+          let head = "";
+          if (mode === "DATE" && carried > 0 && group !== lastGroup) head = `<div class="px-3.5 py-1.5 text-[11px] font-extrabold uppercase tracking-wider ${carry ? "bg-red-50 text-red-700" : "bg-slate-50 text-slate-600"}">${carry ? "Bawaan dari hari sebelumnya — belum Released" : "Target " + escapeHtml(formatDayMonth(date))}</div>`;
+          lastGroup = group;
           let status, lines = [];
           if (ev.statusLabel === "Released") {
             const d = diffDays(b.targetRelease, String(b.dpjTime || "").slice(0, 10));
@@ -2838,10 +2847,10 @@
             if (gap.needDpj) lines.push(`<span class="text-purple-700"><b>Siap — tinggal Save DPJ</b></span>`);
             if (b.issueOpen) lines.push(`<span class="text-red-700"><b>Ada issue</b></span>`);
           }
-          return `
+          return head + `
             <div class="flex flex-wrap items-start gap-x-4 gap-y-2 px-3.5 py-2.5 hover:bg-slate-50">
               <div class="min-w-0 flex-1 basis-44">
-                <strong class="text-sm font-extrabold text-slate-900">${escapeHtml(batchLabel(b))}</strong>${issueChipHtml(b)}
+                <strong class="text-sm font-extrabold text-slate-900">${escapeHtml(batchLabel(b))}</strong>${issueChipHtml(b)}${carry ? `<span class="ml-1.5 px-1.5 py-0.5 rounded-md bg-red-100 text-red-800 text-[10px] font-bold" title="Target aslinya tetap ${escapeHtml(b.targetRelease)}">Bawaan dari ${escapeHtml(formatDayMonth(b.targetRelease))}</span>` : ""}
                 <div class="text-xs text-slate-600 truncate" title="${escapeHtml(b.batchName)}">${escapeHtml(batchProductText(b))}</div>
                 <div class="mt-1 flex items-center gap-1.5 text-[11px] text-slate-500">Target <input type="date" value="${escapeHtml(b.targetRelease)}" onchange="tgSet('${escapeHtml(b.id)}', this.value)" class="px-1.5 py-0.5 border border-slate-300 rounded-md text-[11px] bg-white" /></div>
               </div>
