@@ -547,6 +547,12 @@
           </div>
           <p class="text-[11px] text-slate-500">Target berlaku untuk seluruh bulan yang dilihat (mengubahnya ikut menilai ulang hari-hari lampau).</p>
         </div>
+        <div class="border border-slate-200 rounded-2xl p-4 space-y-3">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Target Release per Hari (jumlah batch)</h3>
+          <div id="kpi-reltargets" class="flex flex-col gap-2"></div>
+          <button type="button" id="kpi-reltarget-add" onclick="addRelTargetRow()" class="text-xs font-bold text-blue-700 hover:text-blue-900">+ Tambah / ubah target mulai tanggal…</button>
+          <p class="text-[11px] text-slate-500">Setiap baris berlaku <b>mulai tanggalnya</b> sampai ada baris berikutnya, jadi hari-hari sebelumnya tetap memakai target lamanya. Hari kerja yang jumlah batch Released-nya di bawah target wajib dijustifikasi (halaman Analisa → Daily Release). Kosongkan untuk tanpa target.</p>
+        </div>
         <div class="flex items-center justify-between gap-2">
           <span class="text-[11px] text-slate-500">Kosongkan kolom bila dokumen tidak dinilai pada line tersebut.</span>
           <button type="button" id="kpi-save-btn" onclick="saveKpiTab()" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 transition">Simpan Nilai KPI</button>
@@ -604,7 +610,7 @@
     </div>
     <nav class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-1 -mb-px overflow-x-auto whitespace-nowrap" aria-label="Tampilan">
       <a href="#input" data-nav="input" class="px-3.5 py-2 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300 transition">Input Dokumen</a>
-      <a href="#analisa" data-nav="analisa" class="px-3.5 py-2 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300 transition">Analisa</a>
+      <a href="#analisa" data-nav="analisa" class="px-3.5 py-2 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300 transition">Analisa <span data-rj-count class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-red-100 text-red-800 text-[10px] font-extrabold" title="Hari dengan target release tidak tercapai yang belum dijustifikasi"></span></a>
       <a href="#copybr" data-nav="copybr" class="px-3.5 py-2 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300 transition">Copy BR <span data-copybr-count class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[10px] font-extrabold"></span></a>
       <a href="#ipc" data-nav="ipc" class="px-3.5 py-2 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300 transition">IPC</a>
       <a href="#verif" data-nav="verif" class="px-3.5 py-2 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300 transition">Verifikasi <span data-ver-count class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-red-100 text-red-800 text-[10px] font-extrabold"></span></a>
@@ -887,7 +893,7 @@
           <div class="bg-white border border-slate-200 rounded-2xl p-4"><div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Released bulan ini</div><div id="dr-c-total" class="text-2xl font-extrabold text-slate-900">0</div><div id="dr-c-total-sub" class="text-xs text-slate-500"></div></div>
           <div class="bg-white border border-slate-200 rounded-2xl p-4"><div class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Rata-rata / hari kerja</div><div id="dr-c-avg" class="text-2xl font-extrabold text-slate-900">0</div><div id="dr-c-avg-sub" class="text-xs text-slate-500"></div></div>
           <div class="bg-white border border-slate-200 rounded-2xl p-4"><div class="text-[11px] font-bold uppercase tracking-wider text-purple-700">Hari tertinggi</div><div id="dr-c-top" class="text-2xl font-extrabold text-slate-900">0</div><div id="dr-c-top-sub" class="text-xs text-slate-500"></div></div>
-          <div class="bg-white border border-slate-200 rounded-2xl p-4"><div class="text-[11px] font-bold uppercase tracking-wider text-orange-700">Tepat waktu (bertarget)</div><div id="dr-c-ontime" class="text-2xl font-extrabold text-slate-900">0</div><div id="dr-c-ontime-sub" class="text-xs text-slate-500"></div></div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4"><div class="text-[11px] font-bold uppercase tracking-wider text-orange-700">Target release tercapai</div><div id="dr-c-ontime" class="text-2xl font-extrabold text-slate-900">0</div><div id="dr-c-ontime-sub" class="text-xs text-slate-500"></div></div>
           <div class="bg-white border border-slate-200 rounded-2xl p-4"><div class="text-[11px] font-bold uppercase tracking-wider text-red-700">Antrean saat ini</div><div id="dr-c-backlog" class="text-2xl font-extrabold text-slate-900">0</div><div id="dr-c-backlog-sub" class="text-xs text-slate-500"></div></div>
         </div>
         <div class="px-4 sm:px-6 pt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -898,8 +904,10 @@
           <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-600 mb-0.5">
             <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-emerald-500"></span>Released</span>
             <span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 bg-violet-500"></span><span class="w-1.5 h-1.5 rounded-full bg-violet-500 -ml-2.5"></span>Dokumen lengkap</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 border-t-2 border-red-600"></span>Target release / hari</span>
             <span class="inline-flex items-center gap-1.5"><span class="w-3 border-t-2 border-dashed border-amber-500"></span>Rata-rata / hari kerja</span>
             <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-slate-200"></span>Akhir pekan / libur</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-red-100"></span>Target tidak tercapai</span>
             <span class="text-slate-400">Klik batang untuk melihat batch pada hari itu</span>
           </div>
           <div id="dr-chart" class="w-full"></div>
@@ -909,6 +917,23 @@
           <div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px]"><tr>
             <th class="py-2 px-4 sm:px-6 text-left">No. Bets &amp; Produk</th><th class="py-2 px-3 text-left">Dokumen lengkap</th><th class="py-2 px-3 text-left">Released</th><th class="py-2 px-3 text-right">Total cycle time</th><th class="py-2 px-3 text-left">Target</th></tr></thead>
             <tbody id="dr-detail-body" class="divide-y divide-slate-100"></tbody></table></div>
+        </div>
+        <div class="border-t border-slate-200">
+          <div class="px-4 sm:px-6 pt-4 pb-2 flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Target release harian — wajib justifikasi bila tidak tercapai</h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">Hari kerja dengan jumlah batch Released di bawah target. Target diatur di Master Data → Nilai KPI. Hari ini baru perlu dijustifikasi setelah harinya lewat.</p>
+              <div id="rj-summary" class="flex flex-wrap items-center gap-1.5 mt-2"></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" id="rj-only-miss" checked onchange="renderDailyRelease()" class="rounded border-slate-300" /> Hanya yang tidak tercapai</label>
+              <button type="button" onclick="drExportCsv('month')" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50">Ekspor bulan ini (CSV)</button>
+              <button type="button" onclick="drExportCsv('all')" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50">Ekspor semua (CSV)</button>
+            </div>
+          </div>
+          <div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px]"><tr>
+            <th class="py-2 px-4 sm:px-6 text-left">Tanggal</th><th class="py-2 px-3 text-right">Target</th><th class="py-2 px-3 text-right">Released</th><th class="py-2 px-3 text-right">Selisih</th><th class="py-2 px-3 text-left">Status</th><th class="py-2 px-3 text-left">Justifikasi</th><th class="py-2 px-3"></th></tr></thead>
+            <tbody id="rj-body" class="divide-y divide-slate-100"></tbody></table></div>
         </div>
       </section>
     </div>
@@ -1449,7 +1474,11 @@
         const raw = o ? o.dailyTarget : null;
         const t = (raw === null || raw === undefined || raw === "") ? null : Number(raw);
         const off = Array.isArray(o && o.offDates) ? o.offDates.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(String(d))) : [];
-        return { dailyTarget: (t !== null && Number.isFinite(t) && t >= 0) ? t : null, offDates: Array.from(new Set(off)).sort() };
+        const rtRaw = Array.isArray(o && o.releaseTargets) ? o.releaseTargets : [];
+        const rtMap = new Map();
+        rtRaw.forEach(x => { const f = String(x && x.from || ""), v = Number(x && x.value); if (/^\d{4}-\d{2}-\d{2}$/.test(f) && Number.isFinite(v) && v >= 0) rtMap.set(f, Math.round(v)); });
+        const releaseTargets = Array.from(rtMap.entries()).map(([from, value]) => ({ from, value })).sort((a, c) => a.from.localeCompare(c.from));
+        return { dailyTarget: (t !== null && Number.isFinite(t) && t >= 0) ? t : null, offDates: Array.from(new Set(off)).sort(), releaseTargets };
       }
       function loadKpiExtras() {
         try { const r = window.localStorage.getItem(KPI_SET_KEY); kpiSettings = normalizeKpiSettings(r ? JSON.parse(r) : null); } catch (e) { kpiSettings = normalizeKpiSettings(null); }
@@ -1464,6 +1493,12 @@
         { code: "CBR", label: "Copy BR — poin Pelaksana penyalin, saat tanggal salin diisi" }
       ]);
 
+      // Target release per hari (jumlah batch Released): nilai terbaru yang berlaku mulai tanggal <= hari itu; null bila belum diatur
+      function releaseTargetOn(date) {
+        let v = null;
+        (kpiSettings.releaseTargets || []).forEach(r => { if (r.from <= date) v = r.value; });
+        return v;
+      }
       // Mengembalikan angka, atau null bila belum diatur
       function getKpiPoint(code, line) {
         const row = kpiPoints && kpiPoints[code];
@@ -1488,6 +1523,11 @@
         const tEl = document.getElementById("kpi-daily-target"), oEl = document.getElementById("kpi-off-dates");
         if (tEl) { tEl.value = kpiSettings.dailyTarget === null ? "" : kpiSettings.dailyTarget; tEl.disabled = !manage; }
         if (oEl) { oEl.value = (kpiSettings.offDates || []).join("\n"); oEl.disabled = !manage; }
+        { const box = document.getElementById("kpi-reltargets"); if (box) {
+            box.innerHTML = (kpiSettings.releaseTargets || []).map(relTargetRowHtml).join("");
+            const addBtn = document.getElementById("kpi-reltarget-add"); if (addBtn) addBtn.classList.toggle("hidden", !manage);
+            box.querySelectorAll("input,button").forEach(el => { el.disabled = !manage; });
+        } }
         const note = document.getElementById("kpi-admin-note");
         const btn = document.getElementById("kpi-save-btn");
         if (note) { note.textContent = manage ? "" : "Hanya admin yang dapat mengubah Nilai KPI."; note.classList.toggle("hidden", manage); }
@@ -1501,7 +1541,11 @@
         const offTokens = (document.getElementById("kpi-off-dates").value || "").split(/[\s,;]+/).filter(Boolean);
         const badOff = offTokens.find(t => !/^\d{4}-\d{2}-\d{2}$/.test(t) || isNaN(new Date(t + "T00:00:00").getTime()));
         if (badOff) { showToast("Tanggal libur tidak valid: " + badOff + " (format YYYY-MM-DD, satu per baris).", "error"); return; }
-        const newSettings = normalizeKpiSettings({ dailyTarget: tRaw === "" ? null : Number(tRaw), offDates: offTokens });
+        const rtRows = Array.from(document.querySelectorAll("#kpi-reltargets [data-rt]")).map(r => ({ from: r.querySelector("[data-rt-from]").value, value: r.querySelector("[data-rt-val]").value }));
+        const badRt = rtRows.find(r => !/^\d{4}-\d{2}-\d{2}$/.test(r.from) || r.value === "" || !(Number.isFinite(Number(r.value)) && Number(r.value) >= 0));
+        if (badRt) { showToast("Target release: isi tanggal mulai dan jumlah batch (angka 0 atau lebih) pada setiap baris, atau hapus barisnya.", "error"); return; }
+        if (new Set(rtRows.map(r => r.from)).size !== rtRows.length) { showToast("Target release: ada dua baris dengan tanggal mulai yang sama.", "error"); return; }
+        const newSettings = normalizeKpiSettings({ dailyTarget: tRaw === "" ? null : Number(tRaw), offDates: offTokens, releaseTargets: rtRows });
         const next = {};
         KPI_ROWS.forEach(def => {
           next[def.code] = {};
@@ -2771,6 +2815,7 @@
         }
         updateCopyBRNavCount();
         updateActNavCount();
+        updateRjNavCount();
         window.dispatchEvent(new Event("ct:data"));
       }
 
@@ -4823,6 +4868,11 @@
         return `<div class="inline-flex items-center gap-1 p-1 rounded-xl bg-violet-50/60 border border-violet-200"><span class="text-[10px] font-extrabold text-violet-600 px-1">VAL</span>${pills}</div>`;
       }
 
+      function relTargetRowHtml(r) {
+        const inp = "px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500";
+        return `<div class="flex flex-wrap items-center gap-2" data-rt><span class="text-[11px] text-slate-500">Mulai</span><input type="date" data-rt-from value="${escapeHtml(r.from || "")}" class="${inp}" /><span class="text-[11px] text-slate-500">target</span><input type="number" min="0" step="1" data-rt-val value="${r.value === undefined || r.value === "" ? "" : escapeHtml(String(r.value))}" class="${inp} w-20" /><span class="text-[11px] text-slate-500">batch / hari</span><button type="button" onclick="this.closest('[data-rt]').remove()" class="text-red-700 text-lg leading-none px-1" aria-label="Hapus baris">×</button></div>`;
+      }
+      function addRelTargetRow() { const box = document.getElementById("kpi-reltargets"); if (box) box.insertAdjacentHTML("beforeend", relTargetRowHtml({ from: getSystemTodayStr(), value: "" })); }
       function enableValidasi(batchId) {
         const b = batches.find(x => x.id === batchId);
         if (!b) return;
@@ -5263,6 +5313,97 @@
         </div>`;
       }
 
+      /* ---------- Target release harian: perhitungan, justifikasi, ekspor ---------- */
+      const RJ_REASONS = ["Dokumen belum lengkap dari lab / pemilik produk", "Hasil uji / pemeriksaan belum selesai", "Menunggu keputusan QA / deviasi", "Perbaikan Bets Record (BRFT) belum selesai", "Batch siap rilis memang kurang", "Kendala alat / sistem", "Tenaga / SPV berhalangan", "Lainnya"];
+      function drBuildRel() {
+        const rel = {};
+        batches.forEach(b => { const ev = evaluateBatch(b); if (ev.statusLabel === "Released" && b.dpjTime) { const d = String(b.dpjTime).slice(0, 10); (rel[d] = rel[d] || []).push({ b, ev }); } });
+        return rel;
+      }
+      function drTargetRows(month, rel) {
+        const today = getSystemTodayStr();
+        return drDays(month).map(d => {
+          const off = drIsOff(d), target = off ? null : releaseTargetOn(d), actual = (rel[d] || []).length, just = kpiJust["REL_" + d] || null;
+          let state = "none";
+          if (off) state = "off"; else if (target === null) state = "none"; else if (d > today) state = "future"; else if (actual >= target) state = "ok"; else state = d === today ? "pending" : "miss";
+          return { date: d, off, target, actual, state, just, list: (rel[d] || []).map(x => batchLabel(x.b)) };
+        });
+      }
+      function rjUnjustifiedCount() {
+        const first = (kpiSettings.releaseTargets || [])[0]; if (!first) return 0;
+        const rel = drBuildRel(), today = getSystemTodayStr(); let n = 0;
+        const start = new Date(first.from + "T00:00:00"), end = new Date(today + "T00:00:00");
+        for (const cur = new Date(start); cur < end; cur.setDate(cur.getDate() + 1)) {
+          const d = cur.getFullYear() + "-" + String(cur.getMonth() + 1).padStart(2, "0") + "-" + String(cur.getDate()).padStart(2, "0");
+          const t = drIsOff(d) ? null : releaseTargetOn(d);
+          if (t !== null && (rel[d] || []).length < t && !kpiJust["REL_" + d]) n++;
+        }
+        return n;
+      }
+      function updateRjNavCount() {
+        const n = rjUnjustifiedCount();
+        document.querySelectorAll("[data-rj-count]").forEach(el => { el.textContent = n; el.classList.toggle("hidden", !n); });
+      }
+      let rjEditing = "";
+      function rjOpen(date) {
+        const rel = drBuildRel(), t = releaseTargetOn(date), actual = (rel[date] || []).length, cur = kpiJust["REL_" + date] || null;
+        rjEditing = date;
+        let m = document.getElementById("rj-modal");
+        if (!m) { m = document.createElement("div"); m.id = "rj-modal"; m.className = "hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/50"; document.body.appendChild(m); }
+        m.innerHTML = `<div class="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+          <div class="px-5 py-3.5 bg-red-900 text-white"><div class="text-sm font-extrabold">Justifikasi Target Release</div><div class="text-xs text-red-200">${escapeHtml(date)} • Released ${actual} dari target ${t === null ? "—" : t} batch</div></div>
+          <div class="p-5 flex flex-col gap-3.5">
+            <div><label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Penyebab utama</label><select id="rj-reason" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl">${RJ_REASONS.map(r => `<option${cur && cur.reason === r ? " selected" : ""}>${escapeHtml(r)}</option>`).join("")}</select></div>
+            <div><label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Penjelasan <span class="text-red-600">*</span></label><textarea id="rj-text" rows="4" placeholder="Jelaskan kenapa target tidak tercapai dan tindak lanjutnya (min. 10 karakter)" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl">${escapeHtml(cur ? cur.text || "" : "")}</textarea></div>
+            ${cur && cur.by ? `<p class="text-[11px] text-slate-500">Terakhir ditulis ${escapeHtml(new Date(cur.at).toLocaleString("id-ID"))} oleh ${escapeHtml(cur.by)}.</p>` : ""}
+          </div>
+          <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2"><button type="button" onclick="rjClose()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-100">Batal</button><button type="button" onclick="rjSave()" class="px-4 py-2 rounded-xl text-xs font-bold bg-red-700 text-white hover:bg-red-800">Simpan Justifikasi</button></div></div>`;
+        m.classList.remove("hidden"); document.getElementById("rj-text").focus();
+      }
+      function rjClose() { const m = document.getElementById("rj-modal"); if (m) m.classList.add("hidden"); rjEditing = ""; }
+      function rjSave() {
+        if (!rjEditing) return;
+        const text = (document.getElementById("rj-text").value || "").trim(), reason = document.getElementById("rj-reason").value;
+        if (text.length < 10) return showToast("Penjelasan wajib diisi (minimal 10 karakter).", "error");
+        const rel = drBuildRel();
+        window.__ctSync.saveKpiJust({ id: "REL_" + rjEditing, key: "REL", person: "Daily Release", date: rjEditing, points: (rel[rjEditing] || []).length, target: releaseTargetOn(rjEditing), reason, text });
+        rjClose(); renderDashboard(); showToast("Justifikasi target release tersimpan.", "success");
+      }
+      function renderReleaseTargetTable(trows) {
+        const body = document.getElementById("rj-body"); if (!body) return;
+        const tw = trows.filter(r => r.state === "ok" || r.state === "miss" || r.state === "pending");
+        const miss = tw.filter(r => r.state === "miss"), unj = miss.filter(r => !r.just), ok = tw.filter(r => r.state === "ok");
+        const chip = (n, t, c) => n ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${c}">${n} ${t}</span>` : "";
+        document.getElementById("rj-summary").innerHTML = tw.length ? [chip(tw.length, "hari kerja bertarget", "bg-slate-100 text-slate-800"), chip(ok.length, "tercapai", "bg-emerald-100 text-emerald-800"), chip(miss.length, "tidak tercapai", "bg-orange-100 text-orange-800"), chip(unj.length, "belum dijustifikasi", "bg-red-600 text-white")].join("") : `<span class="text-[11px] text-slate-500">Target release belum diatur untuk bulan ini. Atur di Master Data → Nilai KPI → Target Release per Hari.</span>`;
+        const only = document.getElementById("rj-only-miss").checked;
+        const rows = tw.filter(r => !only || r.state === "miss").slice().reverse();
+        const badge = (r) => r.state === "ok" ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Tercapai</span>` : (r.state === "pending" ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">Berjalan</span>` : `<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-[11px] font-bold">Tidak tercapai</span>`);
+        body.innerHTML = rows.length ? rows.map(r => {
+          const diff = r.actual - r.target, wd = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"][new Date(r.date + "T00:00:00").getDay()];
+          const j = r.just ? `<span class="px-1.5 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">${escapeHtml(r.just.reason)}</span><div class="text-slate-700 mt-1 whitespace-pre-wrap">${escapeHtml(r.just.text)}</div><div class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(r.just.by || "")}</div>` : (r.state === "miss" ? `<span class="px-2 py-0.5 rounded-full bg-red-600 text-white text-[11px] font-bold">Belum dijustifikasi</span>` : `<span class="text-slate-300">—</span>`);
+          const act = r.state === "miss" || r.just ? `<button type="button" onclick="rjOpen('${r.date}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${r.just ? "bg-slate-100 text-slate-800 hover:bg-slate-200" : "bg-red-700 text-white hover:bg-red-800"}">${r.just ? "Ubah" : "Tulis justifikasi"}</button>` : "";
+          return `<tr class="hover:bg-slate-50 align-top"><td class="py-2 px-4 sm:px-6 whitespace-nowrap font-semibold">${wd}, ${escapeHtml(r.date)}</td><td class="py-2 px-3 text-right">${r.target}</td><td class="py-2 px-3 text-right font-bold ${diff < 0 ? "text-red-700" : "text-emerald-700"}">${r.actual}</td><td class="py-2 px-3 text-right ${diff < 0 ? "text-red-700 font-bold" : "text-slate-500"}">${diff > 0 ? "+" : ""}${diff}</td><td class="py-2 px-3">${badge(r)}</td><td class="py-2 px-3 max-w-[360px]">${j}</td><td class="py-2 px-3 text-right whitespace-nowrap">${act}</td></tr>`;
+        }).join("") : `<tr><td colspan="7" class="py-6 px-4 sm:px-6 text-center text-slate-500">${tw.length ? "Tidak ada hari yang target releasenya tidak tercapai." : "Belum ada hari kerja bertarget."}</td></tr>`;
+      }
+      function drExportCsv(scope) {
+        const rel = drBuildRel(), today = getSystemTodayStr();
+        let months;
+        if (scope === "month") months = [drMonthVal()];
+        else {
+          const first = (kpiSettings.releaseTargets || [])[0], dates = Object.keys(rel).sort();
+          const startDate = first ? first.from : (dates[0] || today);
+          const [sy, sm] = startDate.split("-").map(Number), [ey, em] = today.split("-").map(Number);
+          months = []; for (let y = sy, m = sm; y < ey || (y === ey && m <= em); m++) { if (m > 12) { m = 1; y++; } months.push(y + "-" + String(m).padStart(2, "0")); if (y === ey && m === em) break; }
+        }
+        const lab = { ok: "Tercapai", miss: "Tidak tercapai", pending: "Berjalan", off: "Libur / akhir pekan", none: "Tanpa target", future: "Belum berjalan" };
+        const rows = [["Tanggal", "Hari", "Target (batch)", "Released (batch)", "Selisih", "Status", "Batch Released", "Penyebab utama", "Justifikasi", "Ditulis oleh", "Waktu"]];
+        months.forEach(mo => drTargetRows(mo, rel).forEach(r => {
+          if (r.date > today || r.state === "future") return;
+          rows.push([r.date, ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"][new Date(r.date + "T00:00:00").getDay()], r.target === null ? "" : r.target, r.actual, r.target === null ? "" : r.actual - r.target, lab[r.state], r.list.join("; "), r.just ? r.just.reason : "", r.just ? r.just.text : "", r.just ? r.just.by || "" : "", r.just ? r.just.at || "" : ""]);
+        }));
+        actDownloadCsv("target-release-harian-" + (scope === "month" ? drMonthVal() : "semua") + ".csv", rows);
+      }
+
       /* ---------- Analisa Daily Release ---------- */
       let drDay = "";
       function drMonthVal() { const el = document.getElementById("dr-month"); if (el && !el.value) el.value = getSystemTodayStr().slice(0, 7); return el ? el.value : getSystemTodayStr().slice(0, 7); }
@@ -5300,23 +5441,28 @@
         const avg = workdays ? total / workdays : 0;
         const topIdx = cntRel.reduce((bi, v, i) => (v > cntRel[bi] ? i : bi), 0);
         // ketepatan terhadap target (batch Released bulan ini yang punya target)
-        const tgt = days.flatMap(d => rel[d] || []).filter(x => x.b.targetRelease);
-        const onTime = tgt.filter(x => String(x.b.dpjTime).slice(0, 10) <= x.b.targetRelease).length;
+        const trows = drTargetRows(month, rel);
+        const tw = trows.filter(r => r.state === "ok" || r.state === "miss" || r.state === "pending");
+        const okDays = tw.filter(r => r.state === "ok").length, missDays = tw.filter(r => r.state === "miss"), unjDays = missDays.filter(r => !r.just).length;
         const set = (id, v, sub) => { document.getElementById(id).textContent = v; document.getElementById(id + "-sub").textContent = sub; };
         const delta = total - prevTotal;
         set("dr-c-total", String(total), prevTotal || total ? `${delta >= 0 ? "+" : ""}${delta} dibanding bulan lalu (${prevTotal})` : "Belum ada Released");
         set("dr-c-avg", avg.toFixed(1).replace(".", ","), `${workdays} hari kerja berjalan`);
         set("dr-c-top", String(cntRel[topIdx] || 0), cntRel[topIdx] ? formatDayMonth(days[topIdx]) : "—");
-        set("dr-c-ontime", tgt.length ? Math.round(onTime / tgt.length * 100) + "%" : "—", tgt.length ? `${onTime} dari ${tgt.length} batch bertarget` : "Belum ada batch bertarget yang Released");
+        set("dr-c-ontime", tw.length ? Math.round(okDays / tw.length * 100) + "%" : "—", tw.length ? `${okDays} dari ${tw.length} hari kerja${unjDays ? " • " + unjDays + " belum dijustifikasi" : ""}` : "Target release belum diatur (Master Data)");
+        renderReleaseTargetTable(trows);
         set("dr-c-backlog", String(backlog), backlog ? `dokumen lengkap, belum Released${backlogOld ? " • " + backlogOld + " ≥ 3 hari" : ""}` : "Tidak ada antrean");
         // grafik batang + garis
         const W = 1180, H = 150, ml = 28, mr = 8, mt = 12, mb = 22, n = days.length, pw = W - ml - mr, ph = H - mt - mb, step = pw / n, bw = step * 0.46;
-        const maxV = Math.max(4, ...cntRel, ...cntComp), unit = maxV > 20 ? 5 : (maxV > 8 ? 2 : 1), ymax = Math.ceil(maxV / unit) * unit;
+        const maxV = Math.max(4, ...cntRel, ...cntComp, ...trows.map(r => r.target || 0)), unit = maxV > 20 ? 5 : (maxV > 8 ? 2 : 1), ymax = Math.ceil(maxV / unit) * unit;
         const X = i => ml + step * i + step / 2, Y = v => mt + ph - (v / ymax) * ph;
         if (!drDay || !days.includes(drDay)) { const lastWithRel = days.slice().reverse().find(d => (rel[d] || []).length && d <= today); drDay = lastWithRel || ""; }
         let g = "";
         for (const t of [0, ymax / 2, ymax]) g += `<line x1="${ml}" x2="${W - mr}" y1="${Y(t)}" y2="${Y(t)}" stroke="#e2e8f0" stroke-dasharray="3 3"/><text x="${ml - 6}" y="${Y(t) + 3}" text-anchor="end" font-size="10" fill="#64748b">${Math.round(t * 10) / 10}</text>`;
-        days.forEach((d, i) => { if (drIsOff(d)) g += `<rect x="${ml + step * i}" y="${mt}" width="${step}" height="${ph}" fill="#f1f5f9"/>`; });
+        days.forEach((d, i) => {
+          if (drIsOff(d)) g += `<rect x="${ml + step * i}" y="${mt}" width="${step}" height="${ph}" fill="#f1f5f9"/>`;
+          else if (trows[i].state === "miss") g += `<rect x="${ml + step * i}" y="${mt}" width="${step}" height="${ph}" fill="#fee2e2" opacity="0.8"/>`;
+        });
         g += `<line x1="${ml}" x2="${W - mr}" y1="${Y(0)}" y2="${Y(0)}" stroke="#94a3b8"/>`;
         days.forEach((d, i) => {
           const v = cntRel[i], sel = d === drDay;
@@ -5324,6 +5470,7 @@
           if (v) g += `<rect x="${X(i) - bw / 2}" y="${Y(v)}" width="${bw}" height="${Y(0) - Y(v)}" rx="2" fill="${sel ? "#047857" : "#10b981"}"${sel ? ' stroke="#064e3b" stroke-width="1.5"' : ""}><title>${formatDayMonth(d)}: ${v} Released, ${cntComp[i]} dokumen lengkap</title></rect><text x="${X(i)}" y="${Y(v) - 3}" text-anchor="middle" font-size="9" font-weight="700" fill="#065f46">${v}</text>`;
           g += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle" font-size="9" ${d === today ? 'font-weight="800" fill="#1d4ed8"' : (sel ? 'font-weight="800" fill="#047857"' : 'fill="#64748b"')}>${Number(d.slice(8))}</text></g>`;
         });
+        trows.forEach((r, i) => { if (r.target !== null && !r.off) g += `<line x1="${ml + step * i + 1}" x2="${ml + step * (i + 1) - 1}" y1="${Y(r.target)}" y2="${Y(r.target)}" stroke="#dc2626" stroke-width="1.8"><title>${formatDayMonth(r.date)}: target ${r.target}, Released ${r.actual}</title></line>`; });
         if (avg > 0) g += `<line x1="${ml}" x2="${W - mr}" y1="${Y(avg)}" y2="${Y(avg)}" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${W - mr - 2}" y="${Y(avg) - 4}" text-anchor="end" font-size="10" font-weight="700" fill="#b45309">rata-rata ${avg.toFixed(1).replace(".", ",")}</text>`;
         const pts = days.map((d, i) => [X(i), Y(cntComp[i]), cntComp[i], d]).filter(p => p[3] <= today || p[2] > 0);
         if (pts.length) g += `<polyline fill="none" stroke="#8b5cf6" stroke-width="1.6" points="${pts.map(p => p[0] + "," + p[1]).join(" ")}"/>` + pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="2.2" fill="#8b5cf6"><title>${formatDayMonth(p[3])}: ${p[2]} dokumen lengkap</title></circle>`).join("");
@@ -5916,6 +6063,7 @@
       }
 
       window.openDocModal = openDocModal;
+      window.addRelTargetRow = addRelTargetRow;
       window.ipcRenderParams = ipcRenderParams; window.ipcAddParam = ipcAddParam; window.ipcRecalcResult = ipcRecalcResult; window.ipcSave = ipcSave; window.ipcEdit = ipcEdit; window.ipcResetForm = ipcResetForm; window.renderIPCView = renderIPCView; window.ipcExportCsv = ipcExportCsv; window.openIpcTypes = openIpcTypes;
       window.verSave = verSave; window.verEdit = verEdit; window.verClose = verClose; window.verRate = verRate; window.verResetForm = verResetForm; window.renderVerView = renderVerView; window.verExportCsv = verExportCsv;
       window.actDelete = actDelete; window.actBetsHint = actBetsHint; window.actProdInput = actProdInput;
@@ -5929,6 +6077,7 @@
       window.cbFillToday = cbFillToday;
       window.filterCopyBR = filterCopyBR;
       window.renderCopyBRView = renderCopyBRView;
+      window.rjOpen = rjOpen; window.rjClose = rjClose; window.rjSave = rjSave; window.drExportCsv = drExportCsv;
       window.openCheckQueue = openCheckQueue; window.closeCheckQueue = closeCheckQueue; window.cqSetCode = cqSetCode;
       window.renderDailyRelease = renderDailyRelease; window.drShift = drShift; window.drSelectDay = drSelectDay;
       window.cbvExportCsv = cbvExportCsv;
