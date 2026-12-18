@@ -1014,15 +1014,22 @@
       <section class="bg-white border border-slate-200 rounded-2xl shadow-xs">
         <div class="px-4 sm:px-5 pt-4 flex flex-wrap items-center justify-between gap-3"><h2 class="text-sm font-bold text-slate-900">Riwayat IPC</h2><button type="button" onclick="ipcExportCsv()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50">Ekspor (CSV)</button></div>
         <div class="px-4 sm:px-5 py-3 grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-          <input type="month" id="ipc-f-month" onchange="renderIPCView()" class="px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl" title="Kosongkan untuk semua bulan" />
-          <select id="ipc-f-type" onchange="renderIPCView()" class="px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl"></select>
-          <select id="ipc-f-pic" onchange="renderIPCView()" class="px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl"></select>
-          <input type="text" id="ipc-f-q" oninput="renderIPCView()" placeholder="Cari no., bets, nama, ruangan, catatan…" class="px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl" />
+          <input type="month" id="ipc-f-month" onchange="ipcFilter()" class="px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl" title="Kosongkan untuk semua bulan" />
+          <select id="ipc-f-type" onchange="ipcFilter()" class="px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl"></select>
+          <select id="ipc-f-pic" onchange="ipcFilter()" class="px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl"></select>
+          <input type="text" id="ipc-f-q" oninput="ipcFilter()" placeholder="Cari no., bets, nama, ruangan, catatan…" class="px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl" />
         </div>
-        <div class="overflow-x-auto border-t border-slate-200"><table class="w-full text-xs"><thead class="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px]"><tr>
-          <th class="py-2 px-4 text-left">No.</th><th class="py-2 px-3 text-left">Waktu</th><th class="py-2 px-3 text-left">Proses</th><th class="py-2 px-3 text-left">Line</th><th class="py-2 px-3 text-left">Ruangan</th><th class="py-2 px-3 text-left">No. Bets</th><th class="py-2 px-3 text-left">Pelaksana</th><th class="py-2 px-3 text-left">Parameter dicek</th><th class="py-2 px-3 text-left">Hasil</th><th class="py-2 px-3 text-right">Poin</th><th class="py-2 px-3 text-left">Catatan temuan</th><th class="py-2 px-3 text-left">Tindak lanjut</th><th class="py-2 px-3 text-right">Aksi</th></tr></thead>
+        <div class="overflow-x-auto border-t border-slate-200"><table class="w-full text-xs"><thead class="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px]"><tr><th class="py-2 px-4 text-left">No. / Waktu</th><th class="py-2 px-3 text-left">Proses / Line</th><th class="py-2 px-3 text-left">No. Bets &amp; Produk</th><th class="py-2 px-3 text-left">Pelaksana</th><th class="py-2 px-3 text-left">Parameter dicek</th><th class="py-2 px-3 text-left">Hasil / Poin</th><th class="py-2 px-3 text-left">Catatan temuan / Tindak lanjut</th><th class="py-2 px-3 text-right">Aksi</th></tr></thead>
           <tbody id="ipc-body" class="divide-y divide-slate-100"></tbody></table></div>
-        <p id="ipc-foot" class="px-4 sm:px-5 py-2.5 text-[11px] text-slate-500"></p>
+        <div class="px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100">
+          <span id="ipc-foot" class="text-[11px] text-slate-500"></span>
+          <div class="flex items-center gap-1.5">
+            <select id="ipc-pagesize" onchange="ipcFilter()" class="px-2 py-1 text-[11px] border border-slate-300 rounded-lg bg-white"><option value="6">6 / halaman</option><option value="12">12 / halaman</option><option value="24">24 / halaman</option><option value="50">50 / halaman</option></select>
+            <button type="button" id="ipc-prev" onclick="actPageGo('ipc',-1)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed">‹ Sebelumnya</button>
+            <span id="ipc-pageinfo" class="text-[11px] font-semibold text-slate-600 min-w-[64px] text-center"></span>
+            <button type="button" id="ipc-next" onclick="actPageGo('ipc',1)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed">Berikutnya ›</button>
+          </div>
+        </div>
       </section>
     </div>
     <div data-view="verif" class="hidden flex flex-col gap-5">
@@ -1052,14 +1059,21 @@
       <section class="bg-white border border-slate-200 rounded-2xl shadow-xs">
         <div class="px-4 sm:px-5 pt-4 flex flex-wrap items-center justify-between gap-3"><div><h2 class="text-sm font-bold text-slate-900">Riwayat Verifikasi</h2><p class="text-xs text-slate-500">Poin diberikan OFC/SPV sesuai beban kerja. Arahkan kursor ke nomor untuk melihat riwayat perubahan.</p></div><button type="button" onclick="verExportCsv()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50">Ekspor (CSV)</button></div>
         <div class="px-4 sm:px-5 py-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <input type="month" id="ver-f-month" onchange="renderVerView()" class="px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl" title="Kosongkan untuk semua bulan" />
-          <select id="ver-f-status" onchange="renderVerView()" class="px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl"><option value="">Semua status</option><option value="OPEN">Open</option><option value="CLOSED">Closed</option><option value="UNRATED">Belum dinilai</option></select>
-          <input type="text" id="ver-f-q" oninput="renderVerView()" placeholder="Cari no., referensi, bets, nama, temuan…" class="px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl" />
+          <input type="month" id="ver-f-month" onchange="verFilter()" class="px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl" title="Kosongkan untuk semua bulan" />
+          <select id="ver-f-status" onchange="verFilter()" class="px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl"><option value="">Semua status</option><option value="OPEN">Open</option><option value="CLOSED">Closed</option><option value="UNRATED">Belum dinilai</option></select>
+          <input type="text" id="ver-f-q" oninput="verFilter()" placeholder="Cari no., referensi, bets, nama, temuan…" class="px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl" />
         </div>
-        <div class="overflow-x-auto border-t border-slate-200"><table class="w-full text-xs"><thead class="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px]"><tr>
-          <th class="py-2 px-4 text-left">No.</th><th class="py-2 px-3 text-left">Tanggal</th><th class="py-2 px-3 text-left">Pemicu</th><th class="py-2 px-3 text-left">Bets / Lokasi</th><th class="py-2 px-3 text-left">Pelaksana</th><th class="py-2 px-3 text-left">Temuan</th><th class="py-2 px-3 text-left">Status</th><th class="py-2 px-3 text-left">Penilaian</th><th class="py-2 px-3 text-right">Aksi</th></tr></thead>
+        <div class="overflow-x-auto border-t border-slate-200"><table class="w-full text-xs"><thead class="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px]"><tr><th class="py-2 px-4 text-left">No. / Tanggal</th><th class="py-2 px-3 text-left">Pemicu</th><th class="py-2 px-3 text-left">Bets, Produk &amp; Lokasi</th><th class="py-2 px-3 text-left">Pelaksana</th><th class="py-2 px-3 text-left">Temuan / Tindak lanjut</th><th class="py-2 px-3 text-left">Status / Penilaian</th><th class="py-2 px-3 text-right">Aksi</th></tr></thead>
           <tbody id="ver-body" class="divide-y divide-slate-100"></tbody></table></div>
-        <p id="ver-foot" class="px-4 sm:px-5 py-2.5 text-[11px] text-slate-500"></p>
+        <div class="px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100">
+          <span id="ver-foot" class="text-[11px] text-slate-500"></span>
+          <div class="flex items-center gap-1.5">
+            <select id="ver-pagesize" onchange="verFilter()" class="px-2 py-1 text-[11px] border border-slate-300 rounded-lg bg-white"><option value="6">6 / halaman</option><option value="12">12 / halaman</option><option value="24">24 / halaman</option><option value="50">50 / halaman</option></select>
+            <button type="button" id="ver-prev" onclick="actPageGo('ver',-1)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed">‹ Sebelumnya</button>
+            <span id="ver-pageinfo" class="text-[11px] font-semibold text-slate-600 min-w-[64px] text-center"></span>
+            <button type="button" id="ver-next" onclick="actPageGo('ver',1)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed">Berikutnya ›</button>
+          </div>
+        </div>
       </section>
     </div>
     <div data-view="kpi" class="hidden space-y-5">
@@ -5809,6 +5823,22 @@
         renderDashboard();
       }
 
+      /* ---------- Halaman (pagination) untuk daftar IPC & Verifikasi ---------- */
+      const actPage = { ipc: 1, ver: 1 };
+      function actPageSlice(prefix, rows, total) {
+        const size = Number($a(prefix + "-pagesize").value) || 6, pages = Math.max(1, Math.ceil(rows.length / size));
+        actPage[prefix] = Math.min(Math.max(1, actPage[prefix]), pages);
+        const start = (actPage[prefix] - 1) * size, slice = rows.slice(start, start + size);
+        $a(prefix + "-pageinfo").textContent = "Hal " + actPage[prefix] + " / " + pages;
+        $a(prefix + "-prev").disabled = actPage[prefix] <= 1; $a(prefix + "-next").disabled = actPage[prefix] >= pages;
+        $a(prefix + "-foot").textContent = rows.length ? `Menampilkan ${start + 1}–${start + slice.length} dari ${rows.length} catatan (total ${total}).` : `Tidak ada catatan (total ${total}).`;
+        return slice;
+      }
+      function actPageGo(prefix, d) { actPage[prefix] += d; if (prefix === "ipc") renderIPCView(); else renderVerView(); }
+      function ipcFilter() { actPage.ipc = 1; renderIPCView(); }
+      function verFilter() { actPage.ver = 1; renderVerView(); }
+      const actClamp = (label, text, first) => text ? `<div class="line-clamp-2 cursor-pointer text-slate-700 whitespace-pre-wrap${first ? "" : " mt-1"}" title="Klik untuk membuka / menutup" onclick="this.classList.toggle('line-clamp-2')"><b class="text-slate-500">${label}:</b> ${escapeHtml(text)}</div>` : "";
+
       /* ---------- IPC ---------- */
       function ipcFillTypeSelect(selectedId, fallbackRec) {
         const sel = $a("ipc-type"); if (!sel) return;
@@ -5906,23 +5936,18 @@
         const rows = inMonth.filter(a => (!$a("ipc-f-type").value || a.ipcTypeName === $a("ipc-f-type").value) && (!$a("ipc-f-pic").value || a.pic === $a("ipc-f-pic").value)
           && (!q || (a.id + " " + a.batchNo + " " + (a.productName || productNameForBets(a.batchNo)) + " " + a.pic + " " + (a.room || "") + " " + (a.note || "") + " " + (a.action || "") + " " + (a.ipcTypeName || "")).toLowerCase().includes(q)))
           .sort((x, y) => (y.date + (y.time || "")).localeCompare(x.date + (x.time || "")) || y.id.localeCompare(x.id));
-        body.innerHTML = rows.length ? rows.map(a => `
+        const pageRows = actPageSlice("ipc", rows, all.length);
+        body.innerHTML = pageRows.length ? pageRows.map(a => `
           <tr class="hover:bg-slate-50 align-top">
-            <td class="py-2 px-4 font-bold text-slate-900 whitespace-nowrap" title="${escapeHtml(actHistoryTitle(a))}">${escapeHtml(a.id)}</td>
-            <td class="py-2 px-3 whitespace-nowrap">${escapeHtml(a.date)}${a.time ? " " + escapeHtml(a.time) : ""}</td>
-            <td class="py-2 px-3"><span class="inline-block max-w-[170px] px-2 py-1 rounded-md bg-blue-50 text-blue-800 border border-blue-200 text-[11px] font-bold leading-snug">${escapeHtml(a.ipcTypeName || "")}</span></td>
-            <td class="py-2 px-3">${a.line ? "Line " + a.line : "—"}</td>
-            <td class="py-2 px-3">${a.room ? escapeHtml(a.room) : "—"}</td>
-            <td class="py-2 px-3 min-w-[140px]">${escapeHtml(a.batchNo || "—")}${actProdText(a) ? `<div class="text-[11px] text-slate-500 leading-snug">${escapeHtml(actProdText(a))}</div>` : ""}</td>
-            <td class="py-2 px-3">${escapeHtml(a.pic || "")}</td>
-            <td class="py-2 px-3 max-w-[260px]">${(a.params || []).length ? (a.params || []).map(p => `<span class="inline-block mr-1 mb-1 px-1.5 py-0.5 rounded-md border text-[10px] font-semibold ${p.result === "NG" ? "bg-red-50 text-red-800 border-red-200" : "bg-slate-50 text-slate-700 border-slate-200"}" title="${escapeHtml(p.name + (p.value ? ": " + p.value : ""))}">${escapeHtml(p.name)} ${p.result === "NG" ? "✗" : "✓"}</span>`).join("") : `<span class="text-slate-300">—</span>`}</td>
-            <td class="py-2 px-3">${a.result === "NG" ? `<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-[11px] font-bold">Tidak sesuai</span>` : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Sesuai</span>`}</td>
-            <td class="py-2 px-3 text-right font-extrabold text-blue-700">${numFmt(a.points)}</td>
-            <td class="py-2 px-3 text-slate-700 min-w-[230px] max-w-[360px] whitespace-pre-wrap leading-relaxed">${escapeHtml(a.note || "")}</td>
-            <td class="py-2 px-3 text-slate-700 min-w-[230px] max-w-[360px] whitespace-pre-wrap leading-relaxed">${escapeHtml(a.action || "")}</td>
-            <td class="py-2 px-3 text-right whitespace-nowrap"><button type="button" onclick="ipcEdit('${escapeHtml(a.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200">Ubah</button> <button type="button" onclick="actDelete('${escapeHtml(a.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-red-50 text-red-700 hover:bg-red-100">Hapus</button></td>
-          </tr>`).join("") : `<tr><td colspan="13" class="py-8 px-4 text-center text-slate-500">Belum ada catatan IPC untuk filter ini.</td></tr>`;
-        $a("ipc-foot").textContent = `Menampilkan ${rows.length} dari ${all.length} catatan IPC.`;
+            <td class="py-2.5 px-4 whitespace-nowrap" title="${escapeHtml(actHistoryTitle(a))}"><div class="font-bold text-slate-900">${escapeHtml(a.id)}</div><div class="text-slate-500">${escapeHtml(a.date)}${a.time ? " " + escapeHtml(a.time) : ""}</div></td>
+            <td class="py-2.5 px-3"><span class="inline-block max-w-[150px] px-2 py-1 rounded-md bg-blue-50 text-blue-800 border border-blue-200 text-[11px] font-bold leading-snug">${escapeHtml(a.ipcTypeName || "")}</span><div class="text-slate-500 mt-1 leading-snug">${a.line ? "Line " + a.line : "—"}${a.room ? " • " + escapeHtml(a.room) : ""}</div></td>
+            <td class="py-2.5 px-3"><div class="font-semibold text-slate-800">${escapeHtml(a.batchNo || "—")}</div>${actProdText(a) ? `<div class="text-[11px] text-slate-500 leading-snug">${escapeHtml(actProdText(a))}</div>` : ""}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${escapeHtml(a.pic || "")}</td>
+            <td class="py-2.5 px-3">${(a.params || []).length ? (a.params || []).map(p => `<span class="inline-block mr-1 mb-1 px-1.5 py-0.5 rounded-md border text-[10px] font-semibold ${p.result === "NG" ? "bg-red-50 text-red-800 border-red-200" : "bg-slate-50 text-slate-700 border-slate-200"}" title="${escapeHtml(p.name + (p.value ? ": " + p.value : ""))}">${escapeHtml(p.name)} ${p.result === "NG" ? "✗" : "✓"}</span>`).join("") : `<span class="text-slate-300">—</span>`}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${a.result === "NG" ? `<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-[11px] font-bold">Tidak sesuai</span>` : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Sesuai</span>`}<div class="mt-1 font-extrabold text-blue-700">${numFmt(a.points)} poin</div></td>
+            <td class="py-2.5 px-3">${actClamp("Temuan", a.note, true)}${actClamp("Tindak lanjut", a.action, !a.note)}${!a.note && !a.action ? `<span class="text-slate-300">—</span>` : ""}</td>
+            <td class="py-2.5 px-3"><div class="flex flex-col gap-1 items-stretch"><button type="button" onclick="ipcEdit('${escapeHtml(a.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200">Ubah</button><button type="button" onclick="actDelete('${escapeHtml(a.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-red-50 text-red-700 hover:bg-red-100">Hapus</button></div></td>
+          </tr>`).join("") : `<tr><td colspan="8" class="py-8 px-4 text-center text-slate-500">Belum ada catatan IPC untuk filter ini.</td></tr>`;
       }
       function ipcExportCsv() {
         const rows = [["No", "Tanggal", "Jam", "Proses IPC", "Line", "Ruangan", "No. Bets", "Produk", "Pelaksana", "Parameter (hasil)", "Hasil", "Poin", "Catatan temuan", "Tindak lanjut", "Dicatat oleh", "Dicatat pada"]];
@@ -6039,22 +6064,17 @@
         const rows = all.filter(a => (!month || String(a.date).startsWith(month)) && (!st || (st === "UNRATED" ? !a.rating : a.status === st))
           && (!q || (a.id + " " + (a.ref || "") + " " + (a.batchNo || "") + " " + (a.productName || productNameForBets(a.batchNo)) + " " + a.pic + " " + (a.finding || "") + " " + (a.location || "") + " " + (a.trigger || "")).toLowerCase().includes(q)))
           .sort((x, y) => (x.status === "OPEN" ? 0 : 1) - (y.status === "OPEN" ? 0 : 1) || y.date.localeCompare(x.date) || y.id.localeCompare(x.id));
-        body.innerHTML = rows.length ? rows.map(a => `
+        const pageRows = actPageSlice("ver", rows, all.length);
+        body.innerHTML = pageRows.length ? pageRows.map(a => `
           <tr class="hover:bg-slate-50 align-top">
-            <td class="py-2.5 px-4 font-bold text-slate-900 whitespace-nowrap" title="${escapeHtml(actHistoryTitle(a))}">${escapeHtml(a.id)}</td>
-            <td class="py-2.5 px-3 whitespace-nowrap">${escapeHtml(a.date)}</td>
-            <td class="py-2.5 px-3"><div class="font-semibold text-slate-800">${escapeHtml(a.trigger || "")}</div>${a.ref ? `<div class="text-slate-500">${escapeHtml(a.ref)}</div>` : ""}</td>
-            <td class="py-2.5 px-3 min-w-[140px]">${escapeHtml(a.batchNo || "—")}${actProdText(a) ? `<div class="text-[11px] text-slate-500 leading-snug">${escapeHtml(actProdText(a))}</div>` : ""}${a.line ? `<div class="text-slate-500">Line ${a.line}</div>` : ""}${a.location ? `<div class="text-slate-500">${escapeHtml(a.location)}</div>` : ""}</td>
+            <td class="py-2.5 px-4 whitespace-nowrap" title="${escapeHtml(actHistoryTitle(a))}"><div class="font-bold text-slate-900">${escapeHtml(a.id)}</div><div class="text-slate-500">${escapeHtml(a.date)}</div></td>
+            <td class="py-2.5 px-3"><div class="font-semibold text-slate-800 leading-snug">${escapeHtml(a.trigger || "")}</div>${a.ref ? `<div class="text-slate-500">${escapeHtml(a.ref)}</div>` : ""}</td>
+            <td class="py-2.5 px-3"><div class="font-semibold text-slate-800">${escapeHtml(a.batchNo || "—")}</div>${actProdText(a) ? `<div class="text-[11px] text-slate-500 leading-snug">${escapeHtml(actProdText(a))}</div>` : ""}<div class="text-[11px] text-slate-500">${a.line ? "Line " + a.line : ""}${a.line && a.location ? " • " : ""}${a.location ? escapeHtml(a.location) : ""}</div></td>
             <td class="py-2.5 px-3 whitespace-nowrap">${escapeHtml(a.pic || "")}</td>
-            <td class="py-2.5 px-3 max-w-[280px]"><div class="text-slate-800">${escapeHtml(a.finding || "")}</div>${a.action ? `<div class="text-slate-500 mt-0.5">Tindak lanjut: ${escapeHtml(a.action)}</div>` : ""}</td>
-            <td class="py-2.5 px-3">${a.status === "OPEN" ? `<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-[11px] font-bold">Open</span>` : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Closed</span>${a.closedDate ? `<div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(a.closedDate)}</div>` : ""}`}</td>
-            <td class="py-2.5 px-3 whitespace-nowrap">${a.rating ? `<div class="font-extrabold text-blue-700">${numFmt(a.rating.points)} poin</div><div class="text-[10px] text-slate-500" title="${escapeHtml(a.rating.note || "")}">oleh ${escapeHtml(a.rating.by)}</div>` : `<span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[11px] font-bold">Belum dinilai</span>`}</td>
-            <td class="py-2.5 px-3 text-right whitespace-nowrap"><button type="button" onclick="verRate('${escapeHtml(a.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-blue-600 text-white hover:bg-blue-700">${a.rating ? "Nilai ulang" : "Nilai"}</button>
-              ${a.status === "OPEN" ? ` <button type="button" onclick="verClose('${escapeHtml(a.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-800 hover:bg-emerald-100">Tutup</button>` : ""}
-              <button type="button" onclick="verEdit('${escapeHtml(a.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200">Ubah</button>
-              <button type="button" onclick="actDelete('${escapeHtml(a.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-red-50 text-red-700 hover:bg-red-100">Hapus</button></td>
-          </tr>`).join("") : `<tr><td colspan="9" class="py-8 px-4 text-center text-slate-500">Belum ada verifikasi untuk filter ini.</td></tr>`;
-        $a("ver-foot").textContent = `Menampilkan ${rows.length} dari ${all.length} verifikasi.`;
+            <td class="py-2.5 px-3">${actClamp("Temuan", a.finding, true)}${actClamp("Tindak lanjut", a.action, !a.finding)}</td>
+            <td class="py-2.5 px-3">${a.status === "OPEN" ? `<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-[11px] font-bold">Open</span>` : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Closed</span>${a.closedDate ? `<span class="text-[10px] text-slate-500 ml-1">${escapeHtml(a.closedDate)}</span>` : ""}`}<div class="mt-1">${a.rating ? `<span class="font-extrabold text-blue-700">${numFmt(a.rating.points)} poin</span> <span class="text-[10px] text-slate-500" title="${escapeHtml(a.rating.note || "")}">oleh ${escapeHtml(a.rating.by)}</span>` : `<span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[11px] font-bold">Belum dinilai</span>`}</div></td>
+            <td class="py-2.5 px-3"><div class="grid grid-cols-2 gap-1 w-[150px] ml-auto"><button type="button" onclick="verRate('${escapeHtml(a.id)}')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-blue-600 text-white hover:bg-blue-700">${a.rating ? "Nilai ulang" : "Nilai"}</button>${a.status === "OPEN" ? `<button type="button" onclick="verClose('${escapeHtml(a.id)}')" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-800 hover:bg-emerald-100">Tutup</button>` : `<span></span>`}<button type="button" onclick="verEdit('${escapeHtml(a.id)}')" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200">Ubah</button><button type="button" onclick="actDelete('${escapeHtml(a.id)}')" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-red-50 text-red-700 hover:bg-red-100">Hapus</button></div></td>
+          </tr>`).join("") : `<tr><td colspan="7" class="py-8 px-4 text-center text-slate-500">Belum ada verifikasi untuk filter ini.</td></tr>`;
       }
       function verExportCsv() {
         const rows = [["No", "Tanggal", "Pemicu", "Referensi", "Line", "No. Bets", "Produk", "Lokasi", "Pelaksana", "Temuan", "Tindak lanjut", "Status", "Tgl Closed", "Poin", "Dinilai oleh", "Dasar penilaian", "Dicatat oleh", "Dicatat pada"]];
@@ -6066,7 +6086,7 @@
       window.addRelTargetRow = addRelTargetRow;
       window.ipcRenderParams = ipcRenderParams; window.ipcAddParam = ipcAddParam; window.ipcRecalcResult = ipcRecalcResult; window.ipcSave = ipcSave; window.ipcEdit = ipcEdit; window.ipcResetForm = ipcResetForm; window.renderIPCView = renderIPCView; window.ipcExportCsv = ipcExportCsv; window.openIpcTypes = openIpcTypes;
       window.verSave = verSave; window.verEdit = verEdit; window.verClose = verClose; window.verRate = verRate; window.verResetForm = verResetForm; window.renderVerView = renderVerView; window.verExportCsv = verExportCsv;
-      window.actDelete = actDelete; window.actBetsHint = actBetsHint; window.actProdInput = actProdInput;
+      window.actDelete = actDelete; window.actPageGo = actPageGo; window.ipcFilter = ipcFilter; window.verFilter = verFilter; window.actBetsHint = actBetsHint; window.actProdInput = actProdInput;
       window.onMpOwnerInput = onMpOwnerInput;
       window.onMpCopyTouched = onMpCopyTouched;
       window.enableCopyBR = enableCopyBR;
