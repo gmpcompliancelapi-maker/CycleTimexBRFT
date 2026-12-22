@@ -2786,6 +2786,7 @@
         const docFilter = val("filter-doc", "ALL");
 
         return batches.filter(b => {
+          if (b.awaiting) return false;   // batch menunggu dokumen hanya tampil di Target Rilis
           const ev = evaluateBatch(b);
           const matchText = !q || b.id.toLowerCase().includes(q) || String(b.batchNo || "").toLowerCase().includes(q) || b.batchName.toLowerCase().includes(q);
 
@@ -2812,13 +2813,14 @@
       }
 
       function renderDashboard() {
+        autoClearAwaiting();
         autoEnableCopyBR();
         autoAssignCopyBR();
         if (currentView === "input") { renderTodayCompleteList(); renderReadyList(); renderTargetList(); }
         if (currentView === "input") {
           renderMatrixTable(getFilteredBatches());
         } else if (currentView === "analisa") {
-          renderKpisAndCharts(batches);   // analisa selalu memakai seluruh batch
+          renderKpisAndCharts(batches.filter(b => !b.awaiting));   // analisa memakai seluruh batch yang sudah punya dokumen
           renderDailyRelease();
         } else if (currentView === "copybr") {
           renderCopyBRView();
@@ -2885,14 +2887,67 @@
         const t = normalizeBets(text); if (!t) return null;
         return batches.find(b => normalizeBets(b.batchNo) === t) || batches.find(b => normalizeBets(batchLabel(b)) === t) || null;
       }
+      /* ---------- Batch "menunggu dokumen": ditargetkan rilis sebelum dokumen pertamanya masuk ---------- */
+      function tgNewOpen(bets) {
+        const cands = productCandidatesForBets(bets);
+        let m = document.getElementById("tgnew-modal");
+        if (!m) { m = document.createElement("div"); m.id = "tgnew-modal"; m.className = "hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50"; document.body.appendChild(m); }
+        const names = (cands.length > 1 ? cands.map(c => c.name) : masterProducts.map(p => String(p.name || "").trim()).filter(Boolean));
+        const inp = "w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500";
+        m.innerHTML = `<div class="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+          <div class="px-5 py-3.5 bg-orange-900 text-white"><div class="text-sm font-extrabold">Batch menunggu dokumen</div><div class="text-xs text-orange-200">Bets <b>${escapeHtml(bets)}</b> belum tercatat di aplikasi</div></div>
+          <div class="p-5 flex flex-col gap-3.5">
+            <p class="text-xs text-slate-600">Batch dibuat kosong dan hanya tampil di <b>Target Rilis</b> (tidak di Matriks Monitoring). Begitu dokumen pertamanya dicatat lewat <b>Catat Dokumen Masuk</b> dengan No. Bets yang sama, batch ini otomatis menjadi batch biasa, tanpa duplikat.</p>
+            <div><label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1" for="tgn-name">Nama produk <span class="text-red-600">*</span></label><input type="text" id="tgn-name" list="tgn-names" value="${cands.length === 1 ? escapeHtml(cands[0].name) : ""}" placeholder="${cands.length > 1 ? "Kode ini dipakai " + cands.length + " produk — pilih / ketik" : "Ketik atau pilih nama produk"}" class="${inp}" /><datalist id="tgn-names">${names.map(n => `<option value="${escapeHtml(n)}"></option>`).join("")}</datalist></div>
+            <div><label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1" for="tgn-date">Target rilis tanggal</label><input type="date" id="tgn-date" value="${escapeHtml(tgSelDate())}" class="${inp}" /></div>
+            <p class="text-[11px] text-slate-500">Dokumen wajib mengikuti pengaturan produk di Master Produk bila produknya dikenali; selain itu kelima dokumen (PP, KP, KS, QC, MC).</p>
+          </div>
+          <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2"><button type="button" onclick="document.getElementById('tgnew-modal').classList.add('hidden')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-100">Batal</button><button type="button" id="tgn-save" class="px-4 py-2 rounded-xl text-xs font-bold bg-orange-600 text-white hover:bg-orange-700">Buat &amp; targetkan</button></div></div>`;
+        document.getElementById("tgn-save").onclick = () => tgNewSave(bets);
+        m.classList.remove("hidden"); document.getElementById("tgn-name").focus();
+      }
+      function tgNewSave(bets) {
+        const name = (document.getElementById("tgn-name").value || "").trim(), date = document.getElementById("tgn-date").value;
+        if (name.length < 2) return showToast("Nama produk wajib diisi.", "error");
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return showToast("Tanggal target tidak valid.", "error");
+        if (tgFindBatch(bets)) return showToast("Batch dengan No. Bets itu sudah tercatat.", "error");
+        const nb = { id: generateNextBatchId(), batchNo: bets, productName: name, batchName: `${name} — Bets ${bets}`, dpjTime: "", dpjPic: "", issueOpen: false, issueNote: "", docs: createEmptyDocs(), awaiting: true, targetRelease: date };
+        const mp = masterProducts.find(p => String(p.name || "").trim().toLowerCase() === name.toLowerCase()) || detectBetsPattern(bets).matchedProduct || null;
+        if (!isRepackBets(bets) && mp && Array.isArray(mp.defaultDocs) && mp.defaultDocs.length) {
+          const req = new Set(mp.defaultDocs);
+          DOC_LIST.forEach(def => { if (!req.has(def.code)) { nb.docs[def.code].required = false; nb.docs[def.code].naNote = `Tidak termasuk default produk ${mp.name}`; } });
+        }
+        if (isRepackBets(bets)) applyRepackDocs(nb);
+        batches.unshift(nb); saveBatches();
+        document.getElementById("tgnew-modal").classList.add("hidden"); document.getElementById("tg-add").value = "";
+        renderDashboard(); showToast("Batch " + bets + " dibuat (menunggu dokumen) dan ditargetkan rilis " + formatDayMonth(date) + ".", "success");
+      }
+      // penanda "menunggu dokumen" lepas sendiri begitu ada dokumen yang tercatat masuk
+      function autoClearAwaiting() {
+        let ch = false;
+        batches.forEach(b => { if (b.awaiting && b.docs && DOC_LIST.some(d => b.docs[d.code] && b.docs[d.code].receiveTime)) { delete b.awaiting; ch = true; } });
+        if (ch) saveBatches();
+      }
+
       function tgAdd() {
         const inp = document.getElementById("tg-add"), b = tgFindBatch(inp.value);
-        if (!b) return showToast("Batch tidak ditemukan. Pilih dari daftar atau ketik No. Bets yang sudah tercatat.", "error");
+        if (!b) {
+          const bets = normalizeBets(inp.value);
+          if (!bets) return showToast("Ketik atau pilih No. Bets.", "error");
+          return tgNewOpen(bets);   // belum tercatat (dokumen belum masuk): buat sebagai batch menunggu dokumen
+        }
         if (evaluateBatch(b).statusLabel === "Released") return showToast("Batch itu sudah Released.", "error");
         b.targetRelease = tgSelDate(); saveBatches(); inp.value = ""; renderDashboard();
         showToast("Batch " + batchLabel(b) + " ditargetkan rilis " + formatDayMonth(b.targetRelease) + ".", "success");
       }
-      function tgRemove(id) { const b = batches.find(x => x.id === id); if (!b) return; delete b.targetRelease; saveBatches(); renderDashboard(); }
+      function tgRemove(id) {
+        const b = batches.find(x => x.id === id); if (!b) return;
+        if (b.awaiting) {
+          if (!window.confirm("Hapus batch menunggu dokumen " + batchLabel(b) + "? Batch ini belum punya dokumen sama sekali.")) return;
+          batches = batches.filter(x => x.id !== id); saveBatches(); renderDashboard(); return;
+        }
+        delete b.targetRelease; saveBatches(); renderDashboard();
+      }
       function tgSet(id, date) { const b = batches.find(x => x.id === id); if (!b || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return; b.targetRelease = date; saveBatches(); renderDashboard(); }
       function tgShortage(batch, ev) {
         const o = { missing: [], need1st: [], need2nd: [], needDpj: ev.statusLabel === "Ready for DPJ" };
@@ -2952,6 +3007,7 @@
           chip(open.filter(r => r.gap.missing.length).length, "kurang dokumen", "bg-red-100 text-red-800"),
           chip(open.filter(r => !r.gap.missing.length && (r.gap.need1st.length || r.gap.need2nd.length)).length, "kurang check", "bg-amber-100 text-amber-800"),
           chip(rows.filter(r => r.ev.statusLabel !== "Released" && r.b.issueOpen).length, "ada issue", "bg-rose-100 text-rose-800"),
+          chip(rows.filter(r => r.b.awaiting).length, "belum ada dokumen", "bg-slate-700 text-white"),
           mode === "DATE" ? "" : chip(open.filter(r => r.b.targetRelease < today).length, "lewat target", "bg-red-600 text-white")
         ].join("") : "";
         if (!rows.length) { listEl.innerHTML = `<div class="px-4 py-4 text-xs text-slate-600">${mode === "DATE" ? "Belum ada batch yang ditargetkan rilis pada " + escapeHtml(formatDayMonth(date)) + ", dan tidak ada target lama yang belum Released. Tambahkan lewat kolom di atas." : "Tidak ada batch yang sesuai."}</div>`; return; }
@@ -2979,7 +3035,7 @@
           return head + `
             <div class="flex flex-wrap items-start gap-x-4 gap-y-2 px-3.5 py-2.5 hover:bg-slate-50">
               <div class="min-w-0 flex-1 basis-44">
-                <strong class="text-sm font-extrabold text-slate-900">${escapeHtml(batchLabel(b))}</strong>${issueChipHtml(b)}${carry ? `<span class="ml-1.5 px-1.5 py-0.5 rounded-md bg-red-100 text-red-800 text-[10px] font-bold" title="Target aslinya tetap ${escapeHtml(b.targetRelease)}">Bawaan dari ${escapeHtml(formatDayMonth(b.targetRelease))}</span>` : ""}
+                <strong class="text-sm font-extrabold text-slate-900">${escapeHtml(batchLabel(b))}</strong>${b.awaiting ? `<span class="ml-1.5 px-1.5 py-0.5 rounded-md bg-slate-700 text-white text-[10px] font-bold" title="Belum ada dokumen yang masuk; belum tampil di Matriks Monitoring">Menunggu dokumen</span>` : ""}${issueChipHtml(b)}${carry ? `<span class="ml-1.5 px-1.5 py-0.5 rounded-md bg-red-100 text-red-800 text-[10px] font-bold" title="Target aslinya tetap ${escapeHtml(b.targetRelease)}">Bawaan dari ${escapeHtml(formatDayMonth(b.targetRelease))}</span>` : ""}
                 <div class="text-xs text-slate-600 truncate" title="${escapeHtml(b.batchName)}">${escapeHtml(batchProductText(b))}</div>
                 ${tgNotesHtml(b)}
                 <div class="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-500">Target <input type="date" value="${escapeHtml(b.targetRelease)}" onchange="tgSet('${escapeHtml(b.id)}', this.value)" class="px-1.5 py-0.5 border border-slate-300 rounded-md text-[11px] bg-white" /></div>
@@ -2988,7 +3044,7 @@
               <div class="flex flex-col items-start gap-1 min-w-[190px] text-[11px] leading-snug">${status}${lines.map(l => `<div>${l}</div>`).join("")}</div>
               <div class="flex gap-1.5 shrink-0">
                 ${ev.statusLabel === "Ready for DPJ" ? `<button type="button" onclick="openBatchModal('${escapeHtml(b.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-purple-600 text-white hover:bg-purple-700">Save DPJ</button>` : `<button type="button" onclick="openBatchModal('${escapeHtml(b.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-800 hover:bg-slate-200">Detail</button>`}
-                <button type="button" onclick="tgRemove('${escapeHtml(b.id)}')" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-red-50 text-red-700 hover:bg-red-100" title="Hapus dari target">×</button>
+                <button type="button" onclick="tgRemove('${escapeHtml(b.id)}')" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-red-50 text-red-700 hover:bg-red-100" title="${b.awaiting ? "Hapus batch menunggu dokumen" : "Hapus dari target"}">×</button>
               </div>
             </div>`;
         }).join("");
@@ -4813,6 +4869,7 @@
       window.clearFilters = clearFilters;
       window.toggleExpandToday = toggleExpandToday;
       window.setActivityTab = setActivityTab;
+      window.tgNewOpen = tgNewOpen;
       window.tgShift = tgShift; window.tgToday = tgToday; window.tgAdd = tgAdd; window.tgRemove = tgRemove; window.tgSet = tgSet; window.renderTargetList = renderTargetList;
       window.toggleExpandReady = toggleExpandReady;
       window.filterReady = filterReady;
@@ -5230,7 +5287,7 @@
         if (!masterProducts.some(p => p.copyBR)) return;
         let n = 0;
         batches.forEach(b => {
-          if (!b || b.copyBR || b.copyBROff) return;
+          if (!b || b.copyBR || b.copyBROff || b.awaiting) return;
           if (productRequiresCopyBR(b)) { b.copyBR = emptyCopyBR(); n++; }
         });
         if (n) { saveBatches(); showToast(n + " batch dari produk bertanda Copy BR otomatis diwajibkan Copy BR.", "success"); }
