@@ -614,8 +614,6 @@
       <a href="#copybr" data-nav="copybr" class="px-3.5 py-2 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300 transition">Copy BR <span data-copybr-count class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[10px] font-extrabold"></span></a>
       <a href="#ipc" data-nav="ipc" class="px-3.5 py-2 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300 transition">IPC</a>
       <a href="#verif" data-nav="verif" class="px-3.5 py-2 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300 transition">Verifikasi <span data-ver-count class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-red-100 text-red-800 text-[10px] font-extrabold"></span></a>
-      <a href="#notulen" data-nav="notulen" class="px-3.5 py-2 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300 transition">Notulen</a>
-      <a href="#agenda" data-nav="agenda" class="px-3.5 py-2 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300 transition">Agenda <span data-ev-count class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px]"></span></a>
       <a href="#kpi" data-nav="kpi" class="px-3.5 py-2 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300 transition">KPI Pelaksana</a>
     </nav>
   </header>
@@ -624,7 +622,6 @@
   <!-- MAIN DASHBOARD CONTAINER                                                -->
   <!-- ======================================================================= -->
   <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6">
-    <div id="ev-banner" class="hidden mb-4 rounded-2xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900"></div>
     <div data-view="input" class="flex flex-col gap-5">
 
     <!-- 1. LENGKAP HARI INI (daftar "Menunggu Dokumen" dihapus agar ringan) -->
@@ -1079,24 +1076,6 @@
         </div>
       </section>
     </div>
-<div data-view="notulen" class="hidden grid lg:grid-cols-3 gap-5 items-start">
-<div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3"><h2 id="mt-h" class="text-sm font-bold">Catat hasil meeting</h2>
-<label class="block text-xs font-semibold text-slate-600">Judul meeting<input id="mt-title" type="text"  class="mt-1 w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl"></label>
-<div class="grid grid-cols-2 gap-2"><label class="block text-xs font-semibold text-slate-600">Tanggal<input id="mt-date" type="date"  class="mt-1 w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl"></label><label class="block text-xs font-semibold text-slate-600">Jam<input id="mt-time" type="time"  class="mt-1 w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl"></label></div>
-<label class="block text-xs font-semibold text-slate-600">Peserta<input id="mt-who" type="text"  class="mt-1 w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl"></label><label class="block text-xs font-semibold text-slate-600">Hasil dan keputusan<textarea id="mt-body" rows="6" placeholder="Poin pembahasan dan keputusan" class="mt-1 w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl"></textarea></label>
-<label class="block text-xs font-semibold text-slate-600">Tindak lanjut (satu per baris)<textarea id="mt-todo" rows="3" placeholder="Revisi protap; Rina; 30/12" class="mt-1 w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl"></textarea></label><div class="flex gap-2"><button type="button" data-do="mt-save" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700">Simpan</button><button type="button" data-do="mt-reset" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700">Kosongkan</button></div></div>
-<div class="lg:col-span-2 space-y-3"><input id="mt-q" type="search" placeholder="Cari judul, isi, atau nama" aria-label="Cari notulen" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl"><div id="mt-list" class="space-y-3"></div></div></div>
-<div data-view="agenda" class="hidden grid lg:grid-cols-3 gap-5 items-start">
-<div class="lg:col-span-2 space-y-4">
-<div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5"><div class="flex items-center justify-between mb-3"><button type="button" data-do="prev" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700">Sebelumnya</button><h2 id="ev-month" class="text-sm font-bold"></h2><button type="button" data-do="next" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700">Berikutnya</button></div>
-<div id="ev-cal" class="grid grid-cols-7 gap-1 text-xs"></div></div>
-<div id="ev-list" class="space-y-3"></div></div>
-<div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3"><h2 id="ev-h" class="text-sm font-bold">Tambah event</h2>
-<label class="block text-xs font-semibold text-slate-600">Nama event<input id="ev-title" type="text"  class="mt-1 w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl"></label>
-<div class="grid grid-cols-2 gap-2"><label class="block text-xs font-semibold text-slate-600">Tanggal<input id="ev-date" type="date"  class="mt-1 w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl"></label><label class="block text-xs font-semibold text-slate-600">Jam<input id="ev-time" type="time"  class="mt-1 w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl"></label></div>
-<div class="grid grid-cols-2 gap-2"><label class="block text-xs font-semibold text-slate-600">Tingkat<select id="ev-level" class="mt-1 w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl"><option>Urgent</option><option selected>Penting</option><option>Biasa</option></select></label><label class="block text-xs font-semibold text-slate-600">Ingatkan (hari sebelumnya)<input id="ev-remind" type="number" min="0" value="3" class="mt-1 w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl"></label></div>
-<label class="block text-xs font-semibold text-slate-600">PIC<input id="ev-who" type="text"  class="mt-1 w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl"></label><label class="block text-xs font-semibold text-slate-600">Catatan<textarea id="ev-body" rows="2" placeholder="Hal yang perlu diketahui" class="mt-1 w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl"></textarea></label>
-<label class="block text-xs font-semibold text-slate-600">Persiapan (satu per baris)<textarea id="ev-todo" rows="3" placeholder="Siapkan dokumen" class="mt-1 w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl"></textarea></label><div class="flex gap-2"><button type="button" data-do="ev-save" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700">Simpan</button><button type="button" data-do="ev-reset" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700">Kosongkan</button></div></div></div>
     <div data-view="kpi" class="hidden space-y-5">
 
 
@@ -1167,8 +1146,8 @@
       let activeDateStr = getSystemTodayStr();
 
       /* Tampilan: Input | Analisa | KPI (lewat #hash). Hanya tampilan aktif yang dirender. */
-      const VIEWS = ["input", "analisa", "copybr", "ipc", "verif", "notulen", "agenda", "kpi"];
-      const VIEW_TITLES = { input: "Input Dokumen", analisa: "Analisa", copybr: "Daftar Copy BR", ipc: "IPC", verif: "Verifikasi", kpi: "KPI Pelaksana", notulen: "Notulen Meeting", agenda: "Agenda" };
+      const VIEWS = ["input", "analisa", "copybr", "ipc", "verif", "kpi"];
+      const VIEW_TITLES = { input: "Input Dokumen", analisa: "Analisa", copybr: "Daftar Copy BR", ipc: "IPC", verif: "Verifikasi", kpi: "KPI Pelaksana" };
       let currentView = "input";
       function viewFromHash() {
         const h = String(location.hash || "").replace(/^#/, "");
@@ -5840,106 +5819,6 @@
         activities.forEach(a => { if (String(a.id).startsWith(pre)) mx = Math.max(mx, parseInt(String(a.id).slice(pre.length), 10) || 0); });
         return pre + String(mx + 1).padStart(4, "0");
       }
-
-      /* ===== NOTULEN (kind MTG) & AGENDA (kind EVT), disimpan bersama activities ===== */
-      (function () {
-        const edit = { mt: null, ev: null };
-        const FIELDS = { mt: ["title","date","time","who","body"], ev: ["title","date","time","who","body","level","remind"] };
-        let month = getSystemTodayStr().slice(0, 7), picked = "";
-        const E = (v) => escapeHtml(String(v == null ? "" : v));
-        const of = (k) => activities.filter(a => a.kind === k);
-        const btn = (act, id, t, cls) => `<button type="button" data-do="${act}" data-id="${E(id)}" class="font-semibold ${cls || "text-blue-700"}">${t}</button>`;
-        const checks = (r) => (r.todos || []).map((t, i) => `<label class="flex gap-2 items-start"><input type="checkbox" data-check="${E(r.id)}" data-i="${i}" ${t.done ? "checked" : ""}><span class="${t.done ? "line-through text-slate-400" : ""}">${E(t.text)}</span></label>`).join("");
-        const actions = (p, r) => `<div class="flex gap-3 pt-1">${btn(p + "-edit", r.id, "Ubah")}${p === "ev" ? btn("ics", r.id, "Kirim ke kalender HP") : ""}${btn("del", r.id, "Hapus", "text-rose-600")}</div>`;
-        const daysLeft = (e) => diffDays(getSystemTodayStr(), e.date);
-        const ready = (e) => (e.todos || []).every(t => t.done);
-        const due = (e) => { const d = daysLeft(e); return d <= Number(e.remind || 0) && (d >= 0 || !ready(e)); };
-        const when = (d) => d === 0 ? "Hari ini" : d > 0 ? d + " hari lagi" : "Lewat " + (-d) + " hari";
-        const card = (inner) => `<article class="bg-white border border-slate-200 rounded-2xl p-4 text-xs space-y-2">${inner}</article>`;
-
-        function render() {
-          const q = gv("mt-q").toLowerCase();
-          const mt = of("MTG").filter(m => [m.title, m.body, m.who, ...(m.todos || []).map(t => t.text)].join(" ").toLowerCase().includes(q))
-            .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
-          $a("mt-list").innerHTML = mt.map(m => card(`<h3 class="text-sm font-bold">${E(m.title)}</h3><p class="text-slate-500">${E(m.date)} ${E(m.time)}${m.who ? ", peserta: " + E(m.who) : ""}</p><p class="whitespace-pre-wrap">${E(m.body)}</p>${checks(m)}${actions("mt", m)}`)).join("") || card(q ? "Tidak ada notulen yang cocok." : "Belum ada notulen. Isi formulir lalu klik Simpan.");
-
-          const ev = of("EVT").sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-          const [y, mo] = month.split("-").map(Number);
-          $a("ev-month").textContent = new Date(y, mo - 1, 1).toLocaleDateString("id-ID", { month: "long", year: "numeric" });
-          let cal = ["Sen","Sel","Rab","Kam","Jum","Sab","Min"].map(d => `<div class="text-center font-bold text-slate-500">${d}</div>`).join("");
-          cal += "<div></div>".repeat((new Date(y, mo - 1, 1).getDay() + 6) % 7);
-          for (let d = 1; d <= new Date(y, mo, 0).getDate(); d++) {
-            const ds = month + "-" + String(d).padStart(2, "0"), list = ev.filter(e => e.date === ds);
-            cal += `<button type="button" data-do="day" data-id="${ds}" class="min-h-[56px] min-w-0 p-1 rounded-lg border text-left align-top ${ds === picked ? "border-blue-600 bg-blue-50" : ds === getSystemTodayStr() ? "border-slate-900" : "border-slate-200"}"><b>${d}</b>${list.map(e => `<span class="block truncate rounded px-1 mt-0.5 ${e.level === "Urgent" ? "bg-rose-600 text-white" : e.level === "Penting" ? "bg-amber-200" : "bg-slate-200"}">${E(e.title)}</span>`).join("")}</button>`;
-          }
-          $a("ev-cal").innerHTML = cal;
-          const shown = picked ? ev.filter(e => e.date === picked) : ev.filter(e => daysLeft(e) >= 0 || !ready(e));
-          $a("ev-list").innerHTML = (picked ? btn("day", picked, "Tampilkan semua event mendatang") : "") + (shown.map(e => {
-            const n = (e.todos || []).length, ok = (e.todos || []).filter(t => t.done).length;
-            return card(`<h3 class="text-sm font-bold">${E(e.title)}</h3><p class="${due(e) ? "text-rose-700 font-bold" : "text-slate-500"}">${E(e.level)}, ${E(e.date)} ${E(e.time)} (${when(daysLeft(e))})${e.who ? ", PIC: " + E(e.who) : ""}</p><p class="whitespace-pre-wrap">${E(e.body)}</p>${n ? `<p class="font-semibold">Persiapan ${ok}/${n}</p>` : ""}${checks(e)}${actions("ev", e)}`);
-          }).join("") || card("Belum ada event. Tambahkan lewat formulir."));
-
-          const soon = ev.filter(due);
-          $a("ev-banner").classList.toggle("hidden", !soon.length);
-          $a("ev-banner").innerHTML = `<a href="#agenda" class="block"><b>Perlu disiapkan (${soon.length})</b>` + soon.map(e => `<span class="block">${E(e.title)}: ${when(daysLeft(e))}${ready(e) ? ", persiapan lengkap" : ", persiapan belum lengkap"}</span>`).join("") + "</a>";
-          document.querySelectorAll("[data-ev-count]").forEach(el => { el.textContent = soon.length; el.classList.toggle("hidden", !soon.length); });
-        }
-
-        function reset(p) {
-          edit[p] = null;
-          [...FIELDS[p], "todo"].forEach(k => { $a(p + "-" + k).value = ""; });
-          $a(p + "-date").value = picked && p === "ev" ? picked : getSystemTodayStr();
-          if (p === "ev") { $a("ev-level").value = "Penting"; $a("ev-remind").value = 3; }
-          $a(p + "-h").textContent = p === "mt" ? "Catat hasil meeting" : "Tambah event";
-        }
-        function save(p) {
-          if (!gv(p + "-title") || !gv(p + "-date")) return showToast("Isi judul dan tanggal dulu.", "error");
-          let r = activities.find(a => a.id === edit[p]);
-          if (!r) { r = { id: (p === "mt" ? "MTG-" : "EVT-") + generateNextBatchId(), kind: p === "mt" ? "MTG" : "EVT", createdAt: new Date().toISOString(), createdBy: actUser(), history: [] }; activities.unshift(r); }
-          FIELDS[p].forEach(k => { r[k] = gv(p + "-" + k); });
-          const old = r.todos || [];
-          r.todos = gv(p + "-todo").split("\n").map(t => t.trim()).filter(Boolean).map(text => ({ text, done: old.some(o => o.text === text && o.done) }));
-          logAct(r, edit[p] ? "Diubah" : "Dibuat");
-          saveActivities(); reset(p); showToast("Tersimpan.", "success");
-        }
-        function ics(e) {
-          const t = (v) => String(v || "").replace(/([\\;,])/g, "\\$1").replace(/\r?\n/g, "\\n");
-          const day = e.date.replace(/-/g, "");
-          const start = e.time ? "DTSTART:" + day + "T" + e.time.replace(":", "") + "00" : "DTSTART;VALUE=DATE:" + day;
-          const txt = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//CycleTime//Agenda//ID","BEGIN:VEVENT","UID:" + e.id,"DTSTAMP:" + new Date().toISOString().replace(/[-:]|\.\d{3}/g, ""),start,"SUMMARY:" + t(e.title),"DESCRIPTION:" + t(e.body),"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:" + t(e.title),"TRIGGER:-P" + (parseInt(e.remind, 10) || 0) + "D","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
-          const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/calendar" })); a.download = "agenda-" + e.date + ".ics";
-          document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-        }
-        document.addEventListener("click", (ev) => {
-          const b = ev.target.closest("[data-do]"); if (!b) return;
-          const act = b.dataset.do, id = b.dataset.id, r = activities.find(a => a.id === id);
-          const [p, what] = act.split("-");
-          if (what === "save") save(p);
-          else if (what === "reset") reset(p);
-          else if (what === "edit" && r) {
-            reset(p); edit[p] = id;
-            FIELDS[p].forEach(k => { $a(p + "-" + k).value = r[k] || ""; });
-            $a(p + "-todo").value = (r.todos || []).map(t => t.text).join("\n");
-            $a(p + "-h").textContent = p === "mt" ? "Ubah notulen" : "Ubah event";
-            $a(p + "-h").scrollIntoView({ behavior: "smooth" });
-          }
-          else if (act === "del" && r && window.confirm("Hapus “" + r.title + "”?")) { activities = activities.filter(a => a.id !== id); saveActivities(); }
-          else if (act === "ics" && r) ics(r);
-          else if (act === "prev" || act === "next") { const [y, m] = month.split("-").map(Number); const d = new Date(y, m - 1 + (act === "next" ? 1 : -1), 1); month = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); picked = ""; render(); }
-          else if (act === "day") { picked = picked === id ? "" : id; if (!edit.ev && picked) $a("ev-date").value = picked; render(); }
-        });
-        document.addEventListener("change", (ev) => {
-          const c = ev.target.closest("[data-check]"); if (!c) return;
-          const r = activities.find(a => a.id === c.dataset.check); if (!r) return;
-          const t = r.todos[Number(c.dataset.i)]; t.done = c.checked;
-          logAct(r, (c.checked ? "Selesai: " : "Dibuka lagi: ") + t.text); saveActivities();
-        });
-        $a("mt-q").addEventListener("input", render);
-        window.addEventListener("ct:data", render);
-        window.addEventListener("ct:view", render);
-        setTimeout(() => { reset("mt"); reset("ev"); render(); }, 0);
-      })();
-
       const numFmt = (n) => String(Math.round((Number(n) || 0) * 100) / 100).replace(".", ",");
       const $a = (id) => document.getElementById(id);
       const gv = (id) => { const el = $a(id); return el ? String(el.value || "").trim() : ""; };
